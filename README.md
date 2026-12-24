@@ -1,5 +1,30 @@
 # COLOSSE — *Ta foule devient un géant vivant*
 
+[![Android](https://img.shields.io/badge/Android-APK-3DDC84)](https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk)
+
+## 🔗 Liens
+
+- **Dépôt GitHub** : https://github.com/raylix2-hue/colosse-game
+- **Télécharger l'APK Android (v3.0)** : https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk
+
+## 📲 Installer sur Android
+
+1. Ouvre le lien de l'APK ci-dessus sur ton téléphone et télécharge le fichier.
+2. Ouvre `COLOSSE.apk`. Android te demande d'autoriser l'installation depuis cette source : accepte.
+3. Appuie sur **Installer**, puis lance **COLOSSE**.
+
+La v3.0 s'installe par-dessus la v2.0 et garde ta progression.
+
+## 🎮 Commandes
+
+| Phase | Geste |
+|---|---|
+| Course | Glisser le doigt à gauche ou à droite |
+| Mur ou rivière | Glisser le doigt vers l'avant (comme un scroll) |
+| Boss | Taper très vite |
+| Immeubles | Taper pour accélérer et détruire |
+| Clavier (web) | Flèches ou `Q`/`D` pour bouger, `Espace` pour frapper |
+
 Jeu mobile hyper-casual 3D (portrait, en français), inspiré du jeu créé par Claude dans la vidéo d'Aywen (https://youtu.be/4DoaH3PeLIM). Il fonctionne dans le navigateur (Three.js) et s'installe sur Android sous forme d'APK (WebView).
 
 ## Le concept
