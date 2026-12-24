@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#E8EEF8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>COLOSSE — Ta foule devient un géant vivant</title>
+    <meta
+      name="description"
+      content="Jeu mobile hyper-casual 3D : guide ta foule, transforme-la en géant vivant, glisse vers l'avant pour pulvériser les murs et vaincre le Boss Noël !"
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%231C7EFF' stroke='%23162955' stroke-width='6'/><circle cx='22' cy='32' r='10' fill='white' stroke='%23162955' stroke-width='4'/><circle cx='42' cy='32' r='10' fill='white' stroke='%23162955' stroke-width='4'/><circle cx='24' cy='32' r='4.5' fill='%23162955'/><circle cx='44' cy='32' r='4.5' fill='%23162955'/></svg>"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app-shell">
+      <div id="phone-stage">
+        <!-- 3D WebGL Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- LOADING SCREEN -->
+        <div id="loading-screen" class="loading-screen">
+          <div class="loader-eyes">
+            <div class="c-eye lg"><div class="c-pupil"></div></div>
+            <div class="c-eye lg"><div class="c-pupil"></div></div>
+          </div>
+          <h1 class="cartoon-title lg">COLOSSE</h1>
+          <div class="loader-sub">Ta foule devient un géant vivant</div>
+          <div class="loader-bar-wrap">
+            <div id="loader-bar-fill" class="loader-bar-fill"></div>
+          </div>
+          <div id="loader-status" class="loader-status">Assemblage de la foule...</div>
+        </div>
+
+        <!-- TROOP-WAVE SCREEN TRANSITION -->
+        <div id="troop-transition" class="troop-transition" aria-hidden="true"></div>
+
+        <!-- ===== IN-GAME HUD (EXACT REFERENCE CAPSULES) ===== -->
+        <div id="game-hud" class="game-hud hidden">
+          <!-- Standard Run Progress Bar (crop_01..crop_07) -->
+          <div id="hud-run-bar" class="hud-top-row">
+            <button id="btn-pause" class="sq-btn pause-btn" title="Pause">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <rect x="5" y="4" width="5" height="16" rx="2.2" fill="#162955" />
+                <rect x="14" y="4" width="5" height="16" rx="2.2" fill="#162955" />
+              </svg>
+            </button>
+
+            <div class="run-capsule">
+              <div class="run-track">
+                <div id="progress-fill" class="run-fill"></div>
+                <div id="death-marker" class="death-marker hidden" title="Dernière mort"></div>
+                <div id="progress-eyes" class="ride-eyes">
+                  <span></span><span></span>
+                </div>
+              </div>
+              <div id="hud-end-badge" class="hud-sub-pill star-mode">
+                <img id="hud-badge-img" class="hud-badge-img" alt="" />
+                <span id="hud-badge-val">73</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Boss Fight Tug-of-War Bar (crop_08..crop_10) -->
+          <div id="hud-boss-bar" class="hud-top-row hidden">
+            <button id="btn-pause-boss" class="sq-btn pause-btn" title="Pause">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <rect x="5" y="4" width="5" height="16" rx="2.2" fill="#162955" />
+                <rect x="14" y="4" width="5" height="16" rx="2.2" fill="#162955" />
+              </svg>
+            </button>
+            <div class="tug-capsule">
+              <div class="tug-eyes"><span></span><span></span></div>
+              <div class="tug-track">
+                <div id="tug-blue-fill" class="tug-blue-fill"></div>
+                <div id="tug-divider" class="tug-divider"></div>
+              </div>
+              <img id="tug-boss-img" class="tug-boss-img" alt="Boss" />
+            </div>
+          </div>
+
+          <!-- Live New-Feature & Destroyed Building Height Banner -->
+          <div id="gameplay-banner" class="gameplay-banner hidden">
+            <span id="gameplay-banner-txt">NOUVEAU : Voies divisées !</span>
+          </div>
+
+          <!-- Prominent Destroyed Building Size Counter during Post-Boss Rampage -->
+          <div id="building-size-pill" class="building-size-pill hidden">
+            <span class="bsize-label">TAILLE DÉTRUITE</span>
+            <span id="building-size-val" class="bsize-val">0 m</span>
+          </div>
+
+          <!-- INTUITIVE CARTOON HAND TUTORIAL (Drag, Forward-Swipe, and Rapid Tap-to-Win!) -->
+          <div id="tutorial-layer" class="tutorial-layer hidden" aria-hidden="true">
+            <!-- Glowing upward swipe trail shown ONLY in Monster Wall/River Forward-Swipe mode -->
+            <div id="swipe-trail" class="swipe-trail hidden">
+              <span class="chev c1"></span>
+              <span class="chev c2"></span>
+              <span class="chev c3"></span>
+            </div>
+
+            <!-- Pulsing Concentric Tap Ripple shown in Boss Fight & Building Rampage Tap-to-Win mode -->
+            <div id="tap-ripple" class="tap-ripple hidden">
+              <span class="tap-ring r1"></span>
+              <span class="tap-ring r2"></span>
+              <span class="tap-word">TAP !</span>
+            </div>
+
+            <!-- Crisp White Cartoon Gloved Hand + Glowing Fingertip Touch Halo -->
+            <div id="tutorial-hand" class="tutorial-hand">
+              <div class="finger-halo"></div>
+              <svg viewBox="0 0 68 72" width="58" height="62">
+                <path
+                  d="M28 10c-3.8 0-6.5 2.9-6.5 6.6v19.2l-3.6-3.2c-2.8-2.5-7-2.2-9.4.5-2.3 2.5-2.1 6.4.4 8.7l13.4 13.6c2.8 2.8 6.4 4.6 11 4.6h11.5c8 0 13.8-6.1 13.8-14V32.4c0-3.2-2.5-5.6-5.6-5.6-1.6 0-3 .7-4 1.7-.7-2.4-2.8-4.2-5.4-4.2-1.6 0-3.1.7-4.1 1.7-.7-2.3-2.9-4-5.4-4-1.1 0-2.1.3-3 .8V16.6c0-3.7-2.7-6.6-6.1-6.6z"
+                  fill="#FFFFFF"
+                  stroke="#162955"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M34.2 26v9M43.7 28v8M53 31v7"
+                  stroke="#162955"
+                  stroke-width="3.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== MAIN MENU (crop_14 BACKGROUND + EYE-TRACKING SANTA BOSS) ===== -->
+        <div id="main-menu" class="main-menu hidden">
+          <div class="menu-top-bar">
+            <button id="coin-pill" class="navy-coin-pill" title="Boutique">
+              <img id="menu-coin-img" class="coin-img" alt="Pièces" />
+              <span id="coin-count">73</span>
+              <span class="coin-plus-sq">+</span>
+            </button>
+
+            <div class="navy-level-pill" id="menu-level-badge">NIVEAU 1</div>
+
+            <div class="menu-top-right">
+              <button id="btn-daily" class="sq-btn daily-btn" title="Cadeau du jour">
+                <img id="menu-gift-img" class="btn-mini-art" alt="Cadeau" />
+                <span id="daily-dot" class="notif-dot hidden"></span>
+              </button>
+              <button id="btn-options" class="sq-btn" title="Options">
+                <svg viewBox="0 0 28 28" width="23" height="23">
+                  <path
+                    d="M14 2.5l2.3 3 3.7-.5 1.1 3.6 3.5 1.3-.4 3.7 2.6 2.7-2.6 2.7.4 3.7-3.5 1.3-1.1 3.6-3.7-.5L14 25.5l-2.3-3-3.7.5-1.1-3.6-3.5-1.3.4-3.7L1.2 14l2.6-2.7-.4-3.7 3.5-1.3 1.1-3.6 3.7.5z"
+                    fill="#6E82A8"
+                    stroke="#162955"
+                    stroke-width="2.1"
+                    stroke-linejoin="round"
+                    transform="scale(0.88) translate(1.9,1.9)"
+                  />
+                  <circle cx="14" cy="14" r="4.2" fill="#EEF3FF" stroke="#162955" stroke-width="2.2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Red Santa-Hat Boss whose eyes follow finger/mouse -->
+          <div id="menu-boss" class="menu-boss" title="Clique pour que ses yeux te suivent !">
+            <div class="santa-hat-svg">
+              <svg viewBox="0 0 120 62" width="96" height="50">
+                <path d="M18 52 C28 12, 74 4, 98 30 L86 52 Z" fill="#F03D33" stroke="#162955" stroke-width="6" stroke-linejoin="round" />
+                <circle cx="101" cy="31" r="11" fill="#FFFFFF" stroke="#162955" stroke-width="5.5" />
+                <rect x="12" y="42" width="84" height="17" rx="8.5" fill="#FFFFFF" stroke="#162955" stroke-width="5.5" />
+              </svg>
+            </div>
+            <div class="boss-head-card">
+              <div class="boss-eyes-row">
+                <div class="b-eye"><div class="b-pupil" id="menu-pupil-left"></div></div>
+                <div class="b-eye"><div class="b-pupil" id="menu-pupil-right"></div></div>
+              </div>
+              <div class="b-brow l"></div>
+              <div class="b-brow r"></div>
+            </div>
+          </div>
+
+          <div class="menu-center-brand">
+            <h1 class="cartoon-title xl">COLOSSE</h1>
+          </div>
+
+          <div class="bottom-dock">
+            <button id="btn-levels" class="dock-art-btn" title="Niveaux">
+              <img id="dock-map-img" class="dock-art-img" alt="Niveaux" />
+              <span class="dock-label">Niveaux</span>
+            </button>
+
+            <button id="btn-play" class="btn-glossy-blue btn-play">JOUER</button>
+
+            <button id="btn-shop" class="dock-art-btn" title="Boutique">
+              <img id="dock-shop-img" class="dock-art-img" alt="Boutique" />
+              <span class="dock-label">Boutique</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ===== VICTORY: GAGNÉ ! (crop_11 & crop_12) ===== -->
+        <div id="victory-overlay" class="victory-overlay hidden">
+          <div class="victory-top">
+            <h2 class="cartoon-title victory-title">GAGNÉ !</h2>
+
+            <!-- 3 Star Slots Arc (crop_11) -->
+            <div id="victory-stars-row" class="victory-stars-row"></div>
+
+            <!-- Twin Dark-Navy Reward Capsules (crop_11 & crop_12) -->
+            <div class="victory-capsules-row">
+              <div class="navy-reward-capsule">
+                <img id="victory-coin-img" class="reward-coin-img" alt="" />
+                <span id="victory-coins" class="reward-gold-text">+43</span>
+              </div>
+              <div class="navy-unlock-capsule">
+                <div class="unlock-track">
+                  <div id="next-eyes-fill" class="unlock-fill"></div>
+                </div>
+                <div class="unlock-eyes-badge">
+                  <span></span><span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase 1: Vertical Dark-Navy Height Ruler (crop_11) -->
+          <div id="height-ruler-wrap" class="height-ruler-wrap">
+            <div class="ruler-icons" id="ruler-icons"></div>
+            <div class="ruler-tube">
+              <div id="ruler-fill" class="ruler-fill"></div>
+              <img id="ruler-boss-mark" class="ruler-boss-mark" alt="" />
+            </div>
+            <div id="ruler-badge" class="ruler-badge">4,3 m</div>
+          </div>
+
+          <!-- Floating Illustrated Blue Camera Button (crop_12) -->
+          <button id="btn-open-share" class="camera-fab hidden" title="Partager">
+            <img id="fab-camera-img" class="camera-fab-img" alt="Photo" />
+          </button>
+
+          <!-- Phase 2: CHOISIS UN BONUS (3 Random Illustrated Cards from 20 Upgrades!) -->
+          <div id="bonus-panel" class="bonus-panel hidden">
+            <div class="cartoon-sub-title">CHOISIS UN BONUS</div>
+            <div id="bonus-cards-grid" class="bonus-cards-grid"></div>
+            <div class="bonus-reroll-row">
+              <button id="btn-reroll-bonus" class="btn-reroll-bonus">
+                <span>🎲 Autres bonus</span>
+                <span class="reroll-cost-pill"><img id="reroll-coin-img" alt="" /> 25</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== DEFEAT: PERDU ! (crop_15) ===== -->
+        <div id="defeat-overlay" class="defeat-overlay hidden">
+          <div class="defeat-top">
+            <h2 class="cartoon-title defeat-title">PERDU !</h2>
+
+            <div class="defeat-cause-banner">
+              <img id="defeat-cause-img" class="defeat-cause-img" alt="" />
+              <span id="defeat-cause-text">Éliminé par le mur</span>
+            </div>
+
+            <div class="defeat-progress-capsule">
+              <div class="defeat-track">
+                <div id="defeat-blue-fill" class="run-fill"></div>
+                <div id="defeat-red-fill" class="defeat-red-fill"></div>
+                <div id="defeat-eyes" class="ride-eyes"><span></span><span></span></div>
+              </div>
+              <img id="defeat-boss-img" class="defeat-boss-img" alt="Boss" />
+            </div>
+          </div>
+
+          <!-- Floating Mascot +3 / 50 Coin Booster Card (exact match to crop_15!) -->
+          <button id="btn-boost-plus3" class="mascot-boost-card">
+            <div class="boost-upper">
+              <img id="boost-mascot-img" class="boost-mascot-img" alt="" />
+              <span class="boost-plus-txt">+3</span>
+            </div>
+            <div class="boost-lower">
+              <img id="boost-coin-img" class="boost-coin-sm" alt="" />
+              <span>50</span>
+            </div>
+          </button>
+
+          <div class="bottom-dock">
+            <button id="btn-defeat-levels" class="dock-art-btn" title="Niveaux">
+              <img id="defeat-map-img" class="dock-art-img" alt="Niveaux" />
+            </button>
+
+            <button id="btn-retry" class="btn-glossy-blue btn-play">RÉESSAYER</button>
+
+            <button id="btn-defeat-shop" class="dock-art-btn" title="Boutique">
+              <img id="defeat-shop-img" class="dock-art-img" alt="Boutique" />
+            </button>
+          </div>
+        </div>
+
+        <!-- ===== PEEKING MONSTER MODALS (crop_13 & crop_14) ===== -->
+
+        <!-- 1. CADEAU DU JOUR -->
+        <div id="modal-daily" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card">
+              <h2 class="modal-heading">CADEAU DU JOUR</h2>
+              <div class="daily-gift-hero">
+                <img id="daily-hero-img" class="daily-hero-img" alt="Cadeau" />
+              </div>
+              <div id="daily-grid" class="daily-strip"></div>
+              <button id="btn-claim-daily" class="btn-glossy-gold full-width">SUPER !</button>
+            </div>
+            <button class="modal-x-below" data-close="modal-daily">✕</button>
+          </div>
+        </div>
+
+        <!-- 2. PARTAGER (POLAROID SUNBURST — crop_13) -->
+        <div id="modal-share" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card share-card">
+              <h2 class="modal-heading">PARTAGER</h2>
+              <div class="sunburst-box">
+                <div class="polaroid-brand">COLOSSE</div>
+                <div class="polaroid-frame">
+                  <div class="polaroid-photo-wrap">
+                    <img id="polaroid-img" alt="Photo Colosse" />
+                    <div id="polaroid-stars-overlay" class="polaroid-stars-overlay"></div>
+                  </div>
+                  <div class="polaroid-height-txt" id="polaroid-height">4,3 m</div>
+                </div>
+                <div class="polaroid-caption">Tu peux faire plus grand ?</div>
+              </div>
+              <div class="share-actions-row">
+                <button id="btn-download-photo" class="sq-btn download-btn" title="Télécharger">
+                  <svg viewBox="0 0 24 24" width="24" height="24">
+                    <path
+                      d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"
+                      fill="none"
+                      stroke="#162955"
+                      stroke-width="3.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <button id="btn-share-photo" class="btn-glossy-blue flex-1">PARTAGER</button>
+              </div>
+            </div>
+            <button class="modal-x-below" data-close="modal-share">✕</button>
+          </div>
+        </div>
+
+        <!-- 3. CARTE DES NIVEAUX (ILLUSTRATED NANO BANANA WORLD MAP!) -->
+        <div id="modal-levels" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card map-modal-card">
+              <h2 class="modal-heading">CARTE DU MONDE</h2>
+              <div id="world-map-scroll" class="world-map-scroll">
+                <div id="world-map-stage" class="world-map-stage">
+                  <img id="world-map-bg" class="world-map-bg" alt="Carte des niveaux" />
+                  <svg id="world-map-path" class="world-map-path" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                  <div id="world-map-pins" class="world-map-pins"></div>
+                </div>
+              </div>
+              <div id="map-selected-footer" class="map-selected-footer">
+                <div class="map-sel-info">
+                  <div id="map-sel-title" class="map-sel-title">NIVEAU 1 — Village Côtier</div>
+                  <div id="map-sel-feat" class="map-sel-feat">Voies divisées & Murs de briques</div>
+                </div>
+                <button id="btn-map-play" class="btn-glossy-blue map-play-btn">GO !</button>
+              </div>
+            </div>
+            <button class="modal-x-below" data-close="modal-levels">✕</button>
+          </div>
+        </div>
+
+        <!-- 4. BOUTIQUE (20 COMPLETE UPGRADES + 6 SKINS) -->
+        <div id="modal-shop" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card">
+              <h2 class="modal-heading">BOUTIQUE</h2>
+              <div class="shop-tabs">
+                <button class="shop-tab active" data-tab="upgrades">20 BONUS</button>
+                <button class="shop-tab" data-tab="skins">SKINS</button>
+              </div>
+              <div id="shop-upgrades-pane" class="shop-pane"></div>
+              <div id="shop-skins-pane" class="shop-pane hidden"></div>
+            </div>
+            <button class="modal-x-below" data-close="modal-shop">✕</button>
+          </div>
+        </div>
+
+        <!-- 5. OPTIONS -->
+        <div id="modal-options" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card">
+              <h2 class="modal-heading">OPTIONS</h2>
+              <div class="options-list">
+                <label class="option-row">
+                  <span>Effets sonores</span>
+                  <input type="checkbox" id="opt-sfx" />
+                </label>
+                <label class="option-row">
+                  <span>Musique</span>
+                  <input type="checkbox" id="opt-music" />
+                </label>
+                <label class="option-row">
+                  <span>Secousses & Vibrations</span>
+                  <input type="checkbox" id="opt-shake" />
+                </label>
+                <label class="option-row">
+                  <span>Ombres des bâtiments</span>
+                  <input type="checkbox" id="opt-shadows" />
+                </label>
+              </div>
+              <button id="btn-reset-save" class="btn-glossy-red full-width">Réinitialiser</button>
+            </div>
+            <button class="modal-x-below" data-close="modal-options">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

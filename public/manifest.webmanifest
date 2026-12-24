@@ -1,0 +1,10 @@
+{
+  "name": "COLOSSE — Ta foule devient un géant vivant",
+  "short_name": "COLOSSE",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9edf2",
+  "theme_color": "#111622",
+  "description": "Jeu mobile hyper-casual 3D : guide ta foule, transforme-la en géant vivant, détruis des murs et affronte le Boss !"
+}
