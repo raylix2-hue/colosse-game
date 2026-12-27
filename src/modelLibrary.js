@@ -145,8 +145,15 @@ export function getModelClone(key, targetHeight = null, tintHex = null) {
       const s = targetHeight / size.y;
       clone.scale.setScalar(s);
     }
+    clone.updateMatrixWorld(true);
     box.setFromObject(clone);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    clone.position.x -= center.x;
+    clone.position.z -= center.z;
     clone.position.y -= box.min.y;
+    clone.userData.size = size;
   }
 
   return clone;

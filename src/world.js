@@ -958,7 +958,127 @@ export function createVictoryBoulevard(startZ) {
   return { group, flags };
 }
 
-// Themed Low-Poly City supporting 12 distinct visual biomes (Coastal, Marble, Construction, Factory, Glacier, Night, Chaos!)
+// Helper: crisp low-poly wooden park bench facing the road
+function createStreetBench(side) {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb8743b, roughness: 0.78 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.4 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 1.7), wood);
+  seat.position.set(0, 0.46, 0);
+  seat.castShadow = true;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 1.7), wood);
+  back.position.set(side * 0.27, 0.76, 0);
+  back.castShadow = true;
+  [-0.68, 0.68].forEach((lz) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.1), iron);
+    leg.position.set(0, 0.22, lz);
+    leg.castShadow = true;
+    g.add(leg);
+  });
+  g.add(seat, back);
+  return g;
+}
+
+// Helper: modern glass bus stop shelter facing the road
+function createBusStop(side) {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.35 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1c7eff, roughness: 0.4 });
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0xbde0ff,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    roughness: 0.15
+  });
+  const signMat = new THREE.MeshStandardMaterial({ color: 0xffc828, roughness: 0.35 });
+
+  // Back glass panel
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 2.8), glass);
+  back.position.set(side * 0.45, 1.15, 0);
+  g.add(back);
+
+  // Two metal posts + roof canopy
+  [-1.3, 1.3].forEach((pz) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.25, 0.1), metal);
+    post.position.set(side * 0.45, 1.12, pz);
+    post.castShadow = true;
+    g.add(post);
+  });
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 3.15), roofMat);
+  roof.position.set(0, 2.28, 0);
+  roof.castShadow = true;
+  g.add(roof);
+
+  // Small bench inside shelter
+  const bench = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.1, 1.8),
+    new THREE.MeshStandardMaterial({ color: 0xd99b52, roughness: 0.75 })
+  );
+  bench.position.set(side * 0.12, 0.46, 0);
+  bench.castShadow = true;
+  g.add(bench);
+
+  // Yellow bus-stop pole sign next to shelter
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), metal);
+  pole.position.set(-side * 0.25, 1.2, 1.75);
+  pole.castShadow = true;
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.42), signMat);
+  sign.position.set(-side * 0.25, 2.35, 1.75);
+  sign.castShadow = true;
+  g.add(pole, sign);
+  return g;
+}
+
+// Helper: wooden flower planter with colorful blooms
+function createFlowerPlanter(accentHex) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.42, 1.15),
+    new THREE.MeshStandardMaterial({ color: 0xa1623b, roughness: 0.85 })
+  );
+  box.position.y = 0.21;
+  box.castShadow = true;
+  const bush = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.42, 0),
+    new THREE.MeshStandardMaterial({ color: 0x38a169, roughness: 0.8 })
+  );
+  bush.scale.set(0.85, 0.65, 1.2);
+  bush.position.y = 0.56;
+  bush.castShadow = true;
+  g.add(box, bush);
+  [-0.28, 0.05, 0.3].forEach((fz, i) => {
+    const flower = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 7, 6),
+      new THREE.MeshStandardMaterial({ color: i === 1 ? 0xffd84d : accentHex, roughness: 0.5 })
+    );
+    flower.position.set((i % 2 === 0 ? -0.1 : 0.12), 0.78, fz);
+    g.add(flower);
+  });
+  return g;
+}
+
+// Helper: small park trash bin
+function createTrashBin() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.19, 0.68, 10),
+    new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.55 })
+  );
+  body.position.y = 0.34;
+  body.castShadow = true;
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.21, 0.04, 6, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+  );
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.68;
+  g.add(body, rim);
+  return g;
+}
+
+// Themed Low-Poly City supporting 12 distinct visual biomes, guaranteed ZERO road overlap,
+// with charming sidewalk diversity (benches, bus stops, flower planters, trash bins, trees, fountains & fallen leaves!)
 export function createCreamCity(scene, trackLength, biome = null) {
   const b = biome || {
     ground: 0xf2ede6,
@@ -970,7 +1090,7 @@ export function createCreamCity(scene, trackLength, biome = null) {
     roofAlt: 0xf7f5f2,
     lamp: 0xb9aa9c,
     trunk: 0x9c8b7d,
-    leaf: 0xb8bfd0,
+    leaf: 0x45b87a,
     prop: 0xf2543d
   };
 
@@ -1012,11 +1132,15 @@ export function createCreamCity(scene, trackLength, biome = null) {
     }
   }
 
-  // Raised sidewalks tinted to biome
-  const curbMat = new THREE.MeshStandardMaterial({ color: b.ground, roughness: 0.86 });
+  // Wide clean sidewalks (from TRACK_HALF = 4.7 to 7.6) on BOTH sides
+  const sidewalkW = 2.9;
+  const curbMat = new THREE.MeshStandardMaterial({
+    color: b.id === 'starlight' || b.id === 'chaos' ? 0x475569 : 0xe8e0d5,
+    roughness: 0.88
+  });
   [-1, 1].forEach((side) => {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.36, totalLen), curbMat);
-    curb.position.set(side * (TRACK_HALF + 0.57), 0.14, totalLen / 2 - 20);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(sidewalkW, 0.34, totalLen), curbMat);
+    curb.position.set(side * (TRACK_HALF + sidewalkW / 2), 0.14, totalLen / 2 - 20);
     curb.receiveShadow = true;
     curb.castShadow = true;
     cityGroup.add(curb);
@@ -1037,13 +1161,24 @@ export function createCreamCity(scene, trackLength, biome = null) {
     new THREE.MeshStandardMaterial({ map: winTexB, roughness: 0.84 }),
     new THREE.MeshStandardMaterial({ color: b.bldgC, roughness: 0.86 })
   ];
-  const primaryRoofMat = new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.5 });
-  const altRoofMat = new THREE.MeshStandardMaterial({ color: b.roofAlt, roughness: 0.65 });
 
   let seed = 108;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
+  };
+
+  // Helper: place any scaled GLB strictly outside innerEdgeX using its REAL measured Box3 width!
+  const placeStrictlyOutside = (model, side, innerEdgeX, zPos, yPos = 0) => {
+    const holder = new THREE.Group();
+    model.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    holder.add(model);
+    holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder);
+    const halfW = (box.max.x - box.min.x) / 2;
+    holder.position.set(side * (innerEdgeX + halfW), yPos - box.min.y, zPos);
+    cityGroup.add(holder);
+    return holder;
   };
 
   const kenneyBldgKeys = [
@@ -1054,109 +1189,149 @@ export function createCreamCity(scene, trackLength, biome = null) {
     'buildingGarage'
   ];
 
-  for (let z = -10; z < totalLen - 12; z += 13) {
+  // Building setback starts STRICTLY AFTER the 2.9-unit sidewalk (TRACK_HALF + 3.25 = 7.95!)
+  const BLDG_SETBACK = TRACK_HALF + sidewalkW + 0.5;
+  let bzCursor = -8;
+  while (bzCursor < totalLen - 12) {
+    const stepZ = 14.5;
     [-1, 1].forEach((side) => {
-      if (Math.abs(z - trackLength) < 12) return;
+      if (Math.abs(bzCursor - trackLength) < 12) return;
 
-      const targetH = (side > 0 ? 11 : 8.5) + rand() * 11;
+      const targetH = (side > 0 ? 7.8 : 6.6) + rand() * 5.8;
       const key = kenneyBldgKeys[Math.floor(rand() * kenneyBldgKeys.length)];
-      const x = side * (TRACK_HALF + 5.8 + rand() * 2.2);
-      const bz = z + (rand() - 0.5) * 2.0;
-
       const glbBldg = getModelClone(key, targetH, b.bldgC);
       if (glbBldg) {
-        glbBldg.position.set(x, -0.05, bz);
-        glbBldg.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-        cityGroup.add(glbBldg);
+        // Guaranteed ZERO overlap onto sidewalk or road!
+        placeStrictlyOutside(glbBldg, side, BLDG_SETBACK + rand() * 0.8, bzCursor, -0.02);
       } else {
-        const w = 5.4 + rand() * 3.8;
-        const d = 6.2 + rand() * 3.2;
+        const w = 5.2 + rand() * 2.8;
+        const d = 6.2 + rand() * 2.4;
         const bldg = new THREE.Mesh(
           new THREE.BoxGeometry(w, targetH, d),
           bldgMats[Math.floor(rand() * bldgMats.length)]
         );
-        bldg.position.set(x, targetH / 2 - 0.1, bz);
+        bldg.position.set(side * (BLDG_SETBACK + w / 2), targetH / 2 - 0.05, bzCursor);
         bldg.castShadow = true;
         bldg.receiveShadow = true;
         cityGroup.add(bldg);
       }
 
-      // Far skyline with scaled Kenney buildings
+      // Far skyline strictly behind the first row of buildings
       const farKey = kenneyBldgKeys[Math.floor(rand() * 4)];
-      const farH = 16 + rand() * 16;
+      const farH = 12 + rand() * 14;
       const farGlb = getModelClone(farKey, farH, b.bldgC);
       if (farGlb) {
-        farGlb.position.set(side * (TRACK_HALF + 16 + rand() * 9), -0.05, z);
-        farGlb.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-        cityGroup.add(farGlb);
+        placeStrictlyOutside(farGlb, side, BLDG_SETBACK + 11.5 + rand() * 5.5, bzCursor, -0.05);
       }
     });
 
-    // Floating CC0 Kenney low-poly sky clouds!
-    if (z % 39 === 3) {
+    // Floating CC0 Kenney low-poly clouds far above
+    if (Math.floor(bzCursor) % 42 === 0) {
       const cloud = getModelClone('cloud', 3.4 + rand() * 2.2);
       if (cloud) {
-        cloud.position.set((rand() - 0.5) * 32, 22 + rand() * 9, z);
+        cloud.position.set((rand() - 0.5) * 32, 23 + rand() * 8, bzCursor);
         cityGroup.add(cloud);
       }
     }
+
+    bzCursor += stepZ;
   }
 
-  const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.7 });
+  // ===== RICH SIDEWALK DIVERSITY: BENCHES, BUS STOPS, PLANTERS, TRASH BINS, TREES, FOUNTAINS & LEAVES! =====
+  const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.65 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff5b8 });
   const coneMat = new THREE.MeshStandardMaterial({ color: b.prop, roughness: 0.45 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: b.trunk, roughness: 0.8 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: b.leaf, roughness: 0.75 });
+  const leafPalette =
+    b.id === 'glacier'
+      ? [0xe0f2fe, 0xbae6fd, 0xffffff]
+      : b.id === 'golden' || b.id === 'canyon'
+        ? [0xf59e0b, 0xd97706, 0xea580c]
+        : [0xea580c, 0xf59e0b, 0x65a30d, 0xd97706];
+  const leafGeo = new THREE.BoxGeometry(0.24, 0.03, 0.16);
+  const sidewalkY = 0.31;
 
-  for (let z = 12; z < trackLength - 14; z += 13) {
-    const side = z % 26 === 12 ? 1 : -1;
-    if (z % 39 === 12) {
-      const treeKey = z % 78 === 12 ? 'grassTreesTall' : 'grassTrees';
-      const treeGlb = getModelClone(treeKey, 3.6);
-      if (treeGlb) {
-        treeGlb.position.set(side * (TRACK_HALF + 1.55), 0.12, z);
-        cityGroup.add(treeGlb);
+  for (let z = 8; z < trackLength - 14; z += 11) {
+    [-1, 1].forEach((side) => {
+      const slot = Math.floor((z + (side > 0 ? 11 : 0)) / 11) % 6;
+      const sx = side * (TRACK_HALF + 1.45);
+
+      if (slot === 0) {
+        // Wooden & iron park bench facing road
+        const bench = createStreetBench(side);
+        bench.position.set(sx + side * 0.25, sidewalkY, z);
+        cityGroup.add(bench);
+      } else if (slot === 1) {
+        // Kenney low-poly tree neatly sized & kept on sidewalk
+        const treeKey = rand() > 0.5 ? 'grassTreesTall' : 'grassTrees';
+        const treeGlb = getModelClone(treeKey, 3.0);
+        if (treeGlb) {
+          placeStrictlyOutside(treeGlb, side, TRACK_HALF + 0.55, z, sidewalkY);
+        }
+      } else if (slot === 2) {
+        // Glass bus stop shelter!
+        const busStop = createBusStop(side);
+        busStop.position.set(sx + side * 0.2, sidewalkY, z);
+        cityGroup.add(busStop);
+      } else if (slot === 3) {
+        // Flower planter + trash bin duo
+        const planter = createFlowerPlanter(b.prop);
+        planter.position.set(sx + side * 0.1, sidewalkY, z - 1.1);
+        const bin = createTrashBin();
+        bin.position.set(sx - side * 0.35, sidewalkY, z + 1.2);
+        cityGroup.add(planter, bin);
+      } else if (slot === 4) {
+        // L-shaped streetlamp with warm glowing bulb
+        const lamp = new THREE.Group();
+        lamp.position.set(side * (TRACK_HALF + 0.5), sidewalkY, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.8, 8), lampMat);
+        post.position.y = 1.9;
+        post.castShadow = true;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.11, 0.12), lampMat);
+        arm.position.set(-side * 0.52, 3.72, 0);
+        arm.castShadow = true;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), bulbMat);
+        bulb.position.set(-side * 0.95, 3.6, 0);
+        lamp.add(post, arm, bulb);
+        cityGroup.add(lamp);
       } else {
-        const tree = new THREE.Group();
-        tree.position.set(side * (TRACK_HALF + 1.1), 0, z);
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 8), trunkMat);
-        trunk.position.y = 0.55;
-        trunk.castShadow = true;
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), leafMat);
-        crown.position.y = 1.55;
-        crown.castShadow = true;
-        tree.add(trunk, crown);
-        cityGroup.add(tree);
+        // Charming fountain plaza tucked nicely on outer sidewalk edge!
+        const fountain = getModelClone('pavementFountain', 1.9);
+        if (fountain) {
+          placeStrictlyOutside(fountain, side, TRACK_HALF + 0.65, z, sidewalkY);
+        }
       }
-    } else if (z % 52 === 25) {
-      const fountain = getModelClone('pavementFountain', 2.2);
-      if (fountain) {
-        fountain.position.set(side * (TRACK_HALF + 2.1), 0.1, z);
-        cityGroup.add(fountain);
-      }
-    } else if (z % 26 === 12) {
-      const lamp = new THREE.Group();
-      lamp.position.set(side * (TRACK_HALF + 0.55), 0, z);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8), lampMat);
-      post.position.y = 1.8;
-      post.castShadow = true;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.14), lampMat);
-      arm.position.set(-side * 0.52, 3.55, 0);
-      arm.castShadow = true;
-      lamp.add(post, arm);
-      cityGroup.add(lamp);
-    }
 
-    const px = -side * (TRACK_HALF - 0.62);
-    const prop = new THREE.Group();
-    prop.position.set(px, 0, z + 4);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.78, 10), coneMat);
-    cone.position.y = 0.39;
-    cone.castShadow = true;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.11, 0.64), trunkMat);
-    base.position.y = 0.055;
-    prop.add(cone, base);
-    cityGroup.add(prop);
-    interactiveProps.push({ obj: prop, x: px, z: z + 4, hit: false, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0 });
+      // Scattered colorful fallen leaves / petals along the sidewalk!
+      const leafCount = 6;
+      for (let li = 0; li < leafCount; li++) {
+        const lColor = leafPalette[Math.floor(rand() * leafPalette.length)];
+        const leaf = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: lColor }));
+        leaf.position.set(
+          side * (TRACK_HALF + 0.35 + rand() * (sidewalkW - 0.65)),
+          sidewalkY + 0.02,
+          z + (rand() - 0.5) * 9.5
+        );
+        leaf.rotation.y = rand() * Math.PI * 2;
+        cityGroup.add(leaf);
+      }
+    });
+
+    // Small knockable traffic cone near curb (stays out of crowd center lane)
+    if (z % 22 === 8) {
+      const side = z % 44 === 8 ? 1 : -1;
+      const px = -side * (TRACK_HALF - 0.55);
+      const prop = new THREE.Group();
+      prop.position.set(px, 0, z + 3.5);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.68, 10), coneMat);
+      cone.position.y = 0.34;
+      cone.castShadow = true;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.56), trunkMat);
+      base.position.y = 0.045;
+      prop.add(cone, base);
+      cityGroup.add(prop);
+      interactiveProps.push({ obj: prop, x: px, z: z + 3.5, hit: false, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0 });
+    }
   }
 
   scene.add(cityGroup);
