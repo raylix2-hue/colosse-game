@@ -98,6 +98,13 @@
             <span id="gameplay-banner-txt">NOUVEAU : Voies divisées !</span>
           </div>
 
+          <!-- Dynamic Boss Combo Counter & Floating Red Hit Popups (+1 / -X / CRIT!) -->
+          <div id="boss-combo-badge" class="boss-combo-badge hidden">
+            <span class="combo-label">COMBO</span>
+            <span id="boss-combo-val" class="combo-val">×1</span>
+          </div>
+          <div id="hit-pops-layer" class="hit-pops-layer" aria-hidden="true"></div>
+
           <!-- Prominent Destroyed Building Size Counter during Post-Boss Rampage -->
           <div id="building-size-pill" class="building-size-pill hidden">
             <span class="bsize-label">TAILLE DÉTRUITE</span>
@@ -435,6 +442,35 @@
               <button id="btn-reset-save" class="btn-glossy-red full-width">Réinitialiser</button>
             </div>
             <button class="modal-x-below" data-close="modal-options">✕</button>
+          </div>
+        </div>
+        <!-- 6. MENU PAUSE (Freezes simulation completely!) -->
+        <div id="modal-pause" class="modal hidden">
+          <div class="modal-shell">
+            <img class="peeking-monster-img" alt="" />
+            <div class="modal-card pause-card">
+              <h2 class="modal-heading">PAUSE</h2>
+              <div class="pause-level-tag" id="pause-level-tag">NIVEAU 1 — Village Côtier</div>
+              <div class="pause-actions">
+                <button id="btn-pause-resume" class="btn-glossy-blue full-width">REPRENDRE</button>
+                <button id="btn-pause-restart" class="btn-glossy-gold full-width">RECOMMENCER</button>
+              </div>
+              <div class="pause-quick-toggles">
+                <label class="p-toggle">
+                  <span>🔊 Son</span>
+                  <input type="checkbox" id="pause-opt-sfx" />
+                </label>
+                <label class="p-toggle">
+                  <span>🎵 Musique</span>
+                  <input type="checkbox" id="pause-opt-music" />
+                </label>
+                <label class="p-toggle">
+                  <span>📳 Vibrations</span>
+                  <input type="checkbox" id="pause-opt-shake" />
+                </label>
+              </div>
+              <button id="btn-pause-home" class="btn-glossy-red full-width">ACCUEIL</button>
+            </div>
           </div>
         </div>
       </div>

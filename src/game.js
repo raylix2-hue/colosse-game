@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getLevel } from './levels.js';
+import { getLevel, getBiome, CHAOS_BIOME_CYCLE } from './levels.js';
 import { getSkin, getUpgradeLevel, DESTRUCTIBLE_BUILDINGS, formatHeightFr } from './state.js';
 import { sound } from './audio.js';
 import {
@@ -120,6 +120,11 @@ export class ColosseGame {
     this.bossPunchAnim = 0;
     this.bossRecoilAnim = 0;
     this.bossPopY = 0;
+    this.bossEnraged = false;
+    this.bossFlashTimer = 0;
+    this.bossCombo = 0;
+    this.bossComboTimer = 0;
+    this.paused = false;
     this.playerPunchAnim = 0;
     this.playerRecoilAnim = 0;
     this.comboIndex = 0; // 0: right hook, 1: left uppercut, 2: double overhead slam!
@@ -191,7 +196,7 @@ export class ColosseGame {
     };
 
     const onDown = (e) => {
-      if (this.mode === 'idle' || this.mode === 'gameover' || this.mode === 'victory') return;
+      if (this.paused || this.mode === 'idle' || this.mode === 'gameover' || this.mode === 'victory') return;
       sound.init();
       const { x, y } = getXY(e);
       this.dragging = true;
@@ -213,7 +218,7 @@ export class ColosseGame {
     };
 
     const onMove = (e) => {
-      if (!this.dragging) return;
+      if (this.paused || !this.dragging) return;
       const { x, y } = getXY(e);
 
       if (this.mode === 'running') {
@@ -323,6 +328,20 @@ export class ColosseGame {
     }
   }
 
+  setPaused(isPaused) {
+    this.paused = !!isPaused;
+    this.dragging = false;
+    this.lastFrame = performance.now();
+  }
+
+  _applyBiomeColors(biome) {
+    this.scene.background.setHex(biome.sky);
+    this.scene.fog.color.setHex(biome.fog);
+    this.sunLight.color.setHex(biome.sun);
+    this.hemiLight.color.setHex(biome.hemiTop);
+    this.hemiLight.groundColor.setHex(biome.hemiBot);
+  }
+
   applyOptions(options) {
     this.renderer.shadowMap.enabled = !!options.shadows;
     this.sunLight.castShadow = !!options.shadows;
@@ -339,10 +358,14 @@ export class ColosseGame {
   showMenuPreview(appState) {
     this.state = appState;
     this.mode = 'idle';
+    this.paused = false;
     this.applyOptions(appState.options);
     this._clearWorld();
 
-    this.city = createCreamCity(this.worldGroup, 110);
+    const lvl = getLevel(appState.currentLevel || 1);
+    const biome = getBiome(lvl.biome);
+    this._applyBiomeColors(biome);
+    this.city = createCreamCity(this.worldGroup, 110, biome);
     const skin = getSkin(appState.selectedSkin);
     const bonuses = this._getBonuses(appState);
 
@@ -362,7 +385,11 @@ export class ColosseGame {
     this.state = appState;
     this.applyOptions(appState.options);
     this.level = getLevel(levelId);
+    this.paused = false;
     this._clearWorld();
+
+    const biome = getBiome(this.level.biome);
+    this._applyBiomeColors(biome);
 
     const bonuses = this._getBonuses(appState);
     this.mode = 'running';
@@ -383,13 +410,17 @@ export class ColosseGame {
     this.troopCount =
       (this.level.startTroops || 12) + getUpgradeLevel(appState, 'startTroops') * 4 + tempBoost;
     this.runCoins = 0;
-    this.forwardSpeed = 12.2 * (1 + bonuses.baskets * 0.1);
+    this.forwardSpeed = 12.4 * (1 + bonuses.baskets * 0.1);
 
     this.isGiant = false;
     this.giantScale = 1;
     this.activeWall = null;
     this.activeRiver = null;
     this.comboIndex = 0;
+    this.bossEnraged = false;
+    this.bossFlashTimer = 0;
+    this.bossCombo = 0;
+    this.bossComboTimer = 0;
     this.maxDestroyedMeters = 0;
     this.maxDestroyedName = '';
     this.rampageTapBoost = 0;
@@ -398,7 +429,7 @@ export class ColosseGame {
     this.shakeAmount = 0;
     this.hitStop = 0;
 
-    this.city = createCreamCity(this.worldGroup, this.level.length);
+    this.city = createCreamCity(this.worldGroup, this.level.length, biome);
     this._initSnowMotes(this.level.length);
 
     this.bossArena = createBossArena(this.level.length);
@@ -409,7 +440,7 @@ export class ColosseGame {
     this.victoryBlvd = createVictoryBoulevard(this.level.length);
     this.worldGroup.add(this.victoryBlvd.group);
 
-    // 8 Progressively Taller Destructible Buildings behind the Boss Arena!
+    // 24 Progressively Taller Iconic Destructible Landmarks behind the Boss Arena!
     this.buildingLineup = createDestructibleBuildingsLineup(this.level.length, DESTRUCTIBLE_BUILDINGS);
     this.worldGroup.add(this.buildingLineup.group);
 
@@ -909,36 +940,71 @@ export class ColosseGame {
     this._updateTroopBadge();
   }
 
-  // ===== BOSS FIGHT: TAPOTER POUR GAGNER WITH LIVELY 3-HIT COMBO ANIMATIONS! =====
+  // ===== BOSS FIGHT: TAPOTER POUR GAGNER WITH COMBO, FLOATING RED POPUPS & ENRAGE! =====
   _executeBossComboTap() {
-    if (this.mode !== 'boss_fight') return;
+    if (this.paused || this.mode !== 'boss_fight') return;
     const now = performance.now();
-    if (now - this.lastActionAt < 55) return;
+    if (now - this.lastActionAt < 50) return;
     this.lastActionAt = now;
 
     this.comboIndex = (this.comboIndex + 1) % 3;
+    this.bossCombo = Math.min(99, (this.bossCombo || 0) + 1);
+    this.bossComboTimer = 0.85;
     this.playerPunchAnim = 1.0;
     this.bossRecoilAnim = 1.0;
+    this.bossFlashTimer = 0.1;
 
-    const critChance = getUpgradeLevel(this.state, 'critique') * 0.16;
+    const critChance = getUpgradeLevel(this.state, 'critique') * 0.14;
     const isCrit = this.comboIndex === 2 || Math.random() < critChance;
-    if (this.comboIndex === 1) this.bossPopY = 0.85; // Uppercut launches Boss upward!
-    if (this.comboIndex === 2) this.bossPopY = -0.25; // Overhead slam squashes Boss!
+    if (this.comboIndex === 1) this.bossPopY = 0.92;
+    if (this.comboIndex === 2) this.bossPopY = -0.28;
 
-    const armMult = 1 + getUpgradeLevel(this.state, 'grandsBras') * 0.22;
-    const fistMult = 1 + getUpgradeLevel(this.state, 'poingsFoudre') * 0.22;
-    const titanMult = 1 + getUpgradeLevel(this.state, 'titanSupreme') * 0.12;
-    let dmg = Math.max(2.2, this.troopCount * 0.095 * armMult * fistMult * titanMult);
-    if (isCrit) dmg *= 1.65;
+    // Deliberately tougher boss balancing: player deals less per tap unless spamming combos & upgrading!
+    const armMult = 1 + getUpgradeLevel(this.state, 'grandsBras') * 0.18;
+    const fistMult = 1 + getUpgradeLevel(this.state, 'poingsFoudre') * 0.2;
+    const titanMult = 1 + getUpgradeLevel(this.state, 'titanSupreme') * 0.1;
+    const comboMult = 1 + Math.min(1.1, this.bossCombo * 0.03);
+    let dmg = Math.max(1.2, this.troopCount * 0.048 * armMult * fistMult * titanMult * comboMult);
+    if (isCrit) dmg *= 1.55;
 
     this.bossHp -= dmg;
 
+    // Check Enrage Phase at 50% HP!
+    if (!this.bossEnraged && this.bossHp > 0 && this.bossHp <= this.bossMaxHp * 0.5) {
+      this.bossEnraged = true;
+      this.cb.onBanner?.(`🔥 ${this.level.bossName.toUpperCase()} ENRAGÉ !`);
+      this._addShake(0.65);
+      this._spawnShockwave(0, this.level.length + 1.8, 0xff2a1f);
+      this._spawnDustCloud(0, 1.0, this.level.length + 1.8, 12, 2.0, 0xff5a4f);
+      sound.playWallSmash();
+    }
+
+    // Project Boss 3D position -> 2D screen coordinates for floating red damage numbers!
+    if (this.bossMesh && this.cb.onBossHitPop) {
+      const wp = new THREE.Vector3();
+      this.bossMesh.getWorldPosition(wp);
+      wp.y += 2.8;
+      wp.project(this.camera);
+      const cw = this.canvas.clientWidth || 390;
+      const ch = this.canvas.clientHeight || 844;
+      const sx = (wp.x * 0.5 + 0.5) * cw + (Math.random() - 0.5) * 96;
+      const sy = (-wp.y * 0.5 + 0.5) * ch + (Math.random() - 0.5) * 58;
+      const displayDmg = Math.max(1, Math.round(dmg));
+      this.cb.onBossHitPop({
+        x: sx,
+        y: sy,
+        text: isCrit ? `-${displayDmg}!` : this.bossCombo % 4 === 0 ? `+1` : `-${displayDmg}`,
+        isCrit,
+        combo: this.bossCombo
+      });
+    }
+
     // Onde sismique delays the Boss's counter-attack!
-    const stun = getUpgradeLevel(this.state, 'ondeChoc') * 0.08;
+    const stun = getUpgradeLevel(this.state, 'ondeChoc') * 0.06;
     this.bossAttackTimer = Math.max(0, this.bossAttackTimer - stun);
 
     sound.playPunch();
-    this._addShake(isCrit ? 0.42 : 0.25);
+    this._addShake(isCrit ? 0.45 : 0.24 + Math.min(0.18, this.bossCombo * 0.008));
     this._spawnShockwave(0, this.level.length + 1.8, isCrit ? 0xffc828 : 0xf03d33);
     this._spawnDustCloud(0, 0.7, this.level.length + 1.6, 5, 1.3, 0xd7c5b2);
     this._spawnChips(
@@ -946,8 +1012,8 @@ export class ColosseGame {
       2.4,
       this.level.length + 2.0,
       isCrit ? 0xffc828 : 0xf03d33,
-      isCrit ? 10 : 6,
-      7.2
+      isCrit ? 11 : 7,
+      7.6
     );
     this._updateBossBadge();
     this.cb.onBossHud?.(true, this.bossHp, this.bossMaxHp, this.troopCount);
@@ -989,11 +1055,11 @@ export class ColosseGame {
     this.bossArena.fightZone.visible = false;
     this.cb.onBossHud?.(false, 0, this.bossMaxHp, this.troopCount);
 
-    // Calculate Colosse's total Demolition Energy for the 8 buildings!
-    const demoMult = 1 + getUpgradeLevel(this.state, 'demolisseur') * 0.3;
-    const armMult = 1 + getUpgradeLevel(this.state, 'grandsBras') * 0.2;
-    const titanMult = 1 + getUpgradeLevel(this.state, 'titanSupreme') * 0.15;
-    this.rampageEnergy = Math.max(12, this.troopCount * 1.45 * demoMult * armMult * titanMult);
+    // Calculate Colosse's total Demolition Energy for the 24 progressive landmarks!
+    const demoMult = 1 + getUpgradeLevel(this.state, 'demolisseur') * 0.35;
+    const armMult = 1 + getUpgradeLevel(this.state, 'grandsBras') * 0.25;
+    const titanMult = 1 + getUpgradeLevel(this.state, 'titanSupreme') * 0.2;
+    this.rampageEnergy = Math.max(24, this.troopCount * 2.4 * demoMult * armMult * titanMult);
 
     this.mode = 'building_rampage';
     this.maxDestroyedMeters = 0;
@@ -1078,7 +1144,7 @@ export class ColosseGame {
 
     const coinBoost = 1 + getUpgradeLevel(this.state, 'coinBoost') * 0.25;
     const totalCoins = Math.round((this.level.coinReward + this.runCoins) * coinBoost);
-    const stars = finalMeters >= 16.0 ? 3 : finalMeters >= 7.5 ? 2 : 1;
+    const stars = finalMeters >= 330 ? 3 : finalMeters >= 50 ? 2 : 1;
 
     sound.stopMusic();
     sound.playVictory();
@@ -1158,10 +1224,35 @@ export class ColosseGame {
 
   _animate(now) {
     requestAnimationFrame(this._animate);
+    if (this.paused) {
+      this.lastFrame = now;
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     let dt = (now - this.lastFrame) / 1000;
     this.lastFrame = now;
     dt = Math.min(dt, 0.05);
     this.time += dt;
+
+    // Level 12 Chaos Mix: dynamically morph sky, fog, ground & lights through all biomes!
+    if (this.level?.isChaosMix && this.mode === 'running') {
+      const progress = Math.max(0, Math.min(0.999, this.playerZ / this.level.length));
+      const idx = Math.floor(progress * CHAOS_BIOME_CYCLE.length);
+      const nextIdx = Math.min(CHAOS_BIOME_CYCLE.length - 1, idx + 1);
+      const localT = progress * CHAOS_BIOME_CYCLE.length - idx;
+      const bA = CHAOS_BIOME_CYCLE[idx];
+      const bB = CHAOS_BIOME_CYCLE[nextIdx];
+      const cA = new THREE.Color(bA.sky);
+      const cB = new THREE.Color(bB.sky);
+      cA.lerp(cB, localT);
+      this.scene.background.copy(cA);
+      this.scene.fog.color.copy(cA);
+      if (this.city?.groundMat) {
+        const gA = new THREE.Color(bA.ground);
+        gA.lerp(new THREE.Color(bB.ground), localT);
+        this.city.groundMat.color.copy(gA);
+      }
+    }
 
     if (this.hitStop > 0) {
       this.hitStop -= dt;
@@ -1873,21 +1964,35 @@ export class ColosseGame {
     }
   }
 
-  // ===== LIVELY ANIMATED BOSS BRAWL (TAPOTER POUR GAGNER!) =====
+  // ===== LIVELY ANIMATED BOSS BRAWL (HARDER + ENRAGE AT 50% HP + COMBO!) =====
   _stepBossFight(dt) {
+    if (this.bossComboTimer > 0) {
+      this.bossComboTimer -= dt;
+      if (this.bossComboTimer <= 0) {
+        this.bossCombo = 0;
+      }
+    }
+
+    if (this.bossFlashTimer > 0) {
+      this.bossFlashTimer -= dt;
+    }
+
+    const atkInterval = this.bossEnraged ? 0.68 : 0.96;
     this.bossAttackTimer += dt;
-    if (this.bossAttackTimer >= 1.15) {
+    if (this.bossAttackTimer >= atkInterval) {
       this.bossAttackTimer = 0;
       this.bossPunchAnim = 1.0;
       this.playerRecoilAnim = 1.0;
-      const casqueSave = Math.max(0.25, 1 - getUpgradeLevel(this.state, 'casque') * 0.16);
-      const bossDmg = Math.max(2, Math.ceil(this.level.bossHp * 0.085 * casqueSave));
+      const casqueSave = Math.max(0.32, 1 - getUpgradeLevel(this.state, 'casque') * 0.14);
+      const atkMult = (this.level.bossAtkMult || 1.0) * (this.bossEnraged ? 1.35 : 1.0);
+      const bossDmg = Math.max(3, Math.ceil(this.level.bossHp * 0.055 * atkMult * casqueSave));
       this.troopCount = Math.max(0, this.troopCount - bossDmg);
       this._updateTroopBadge();
       this.cb.onBossHud?.(true, this.bossHp, this.bossMaxHp, this.troopCount);
       sound.playClash();
-      this._addShake(0.26);
-      this._spawnDustCloud(0, 0.6, this.playerZ + 0.5, 5, 1.0, 0xd7c5b2);
+      this._addShake(this.bossEnraged ? 0.42 : 0.28);
+      this._spawnShockwave(0, this.playerZ + 0.5, this.bossEnraged ? 0xff1f14 : 0xd7c5b2);
+      this._spawnDustCloud(0, 0.6, this.playerZ + 0.5, 6, 1.1, 0xd7c5b2);
 
       if (this.troopCount <= 0) {
         if (this.revivesLeft > 0) {
@@ -1909,11 +2014,13 @@ export class ColosseGame {
     this.bossRecoilAnim = Math.max(0, this.bossRecoilAnim - dt * 5.0);
     this.bossPopY += (0 - this.bossPopY) * Math.min(1, dt * 10);
 
-    // Expressive Colosse idle brawler bounce + 3-stage punch combo!
+    // Expressive Colosse idle brawler bounce + power aura scale + 3-stage punch combo!
     const { leftArm, rightArm, leftLeg, rightLeg, bodyGroup } = this.giantMesh.userData;
     const idleBob = Math.abs(Math.sin(this.time * 7.5)) * 0.16;
     const idleSway = Math.sin(this.time * 3.75) * 0.12;
     const p = this.playerPunchAnim;
+    const powerScale = 1 + Math.min(0.18, (this.bossCombo || 0) * 0.008);
+    this.giantMesh.scale.setScalar(this.giantScale * powerScale);
 
     bodyGroup.position.y = idleBob + (this.comboIndex === 2 ? p * 0.55 : p * 0.18);
     bodyGroup.position.z = p * 0.55 - this.playerRecoilAnim * 0.45;
@@ -1922,40 +2029,40 @@ export class ColosseGame {
 
     if (p > 0.02) {
       if (this.comboIndex === 0) {
-        // Combo 1: Sweeping Right Hook!
         bodyGroup.rotation.y = p * 0.42;
         rightArm.rotation.set(-1.55 * p - 0.5, -p * 0.55, -0.2);
         leftArm.rotation.set(-0.65, 0, 0.25);
       } else if (this.comboIndex === 1) {
-        // Combo 2: Skyward Left Uppercut!
         bodyGroup.rotation.y = -p * 0.42;
         leftArm.rotation.set(-2.35 * p - 0.5, p * 0.45, 0.2);
         rightArm.rotation.set(-0.65, 0, -0.25);
       } else {
-        // Combo 3: Double-Fist Overhead Mega-Slam!
         bodyGroup.rotation.y = 0;
         const slamA = -Math.PI * 0.92 + (1 - p) * 1.15;
         leftArm.rotation.set(slamA, 0, 0.15);
         rightArm.rotation.set(slamA, 0, -0.15);
       }
     } else {
-      // Lively boxing guard stance
       bodyGroup.rotation.y = idleSway;
       leftArm.rotation.set(-0.95 + Math.sin(this.time * 7.5) * 0.22, 0, 0.18);
       rightArm.rotation.set(-0.95 - Math.sin(this.time * 7.5) * 0.22, 0, -0.18);
     }
 
-    // Expressive Boss recoil, squash & counter-punch wind-up!
+    // Expressive Boss recoil, hit-flash scale pop & Enraged intimidation pulse!
     if (this.bossMesh) {
       const bBody = this.bossMesh.userData.bodyGroup;
       const bLArm = this.bossMesh.userData.leftArm;
       const bRArm = this.bossMesh.userData.rightArm;
-      const windup = this.bossAttackTimer > 0.8 ? (this.bossAttackTimer - 0.8) / 0.35 : 0;
+      const windup = this.bossAttackTimer > atkInterval * 0.68 ? (this.bossAttackTimer - atkInterval * 0.68) / (atkInterval * 0.32) : 0;
+
+      const enragePulse = this.bossEnraged ? 1.12 + Math.sin(this.time * 18) * 0.06 : 1.0;
+      const flashSquash = this.bossFlashTimer > 0 ? 1.09 : 1.0;
+      this.bossMesh.scale.setScalar(enragePulse * flashSquash);
 
       bBody.position.y = Math.max(0, this.bossPopY) + Math.abs(Math.cos(this.time * 6.5)) * 0.12;
       bBody.position.z = this.bossRecoilAnim * 0.55 - this.bossPunchAnim * 0.7 + windup * 0.35;
       bBody.rotation.z =
-        this.bossRecoilAnim * (this.comboIndex === 0 ? 0.22 : this.comboIndex === 1 ? -0.22 : 0);
+        this.bossRecoilAnim * (this.comboIndex === 0 ? 0.24 : this.comboIndex === 1 ? -0.24 : 0);
       bBody.rotation.x = -windup * 0.28 + this.bossPunchAnim * 0.35;
 
       const armSwing = -0.45 - windup * 1.2 + this.bossPunchAnim * 1.65;
@@ -1976,31 +2083,30 @@ export class ColosseGame {
       return;
     }
 
-    this.rampageTapBoost = Math.max(0, this.rampageTapBoost - dt * 1.2);
-    const chargeSpeed = 12.5 + this.rampageTapBoost * 9.5;
+    this.rampageTapBoost = Math.max(0, this.rampageTapBoost - dt * 1.15);
+    const chargeSpeed = 15.5 + this.rampageTapBoost * 12.5;
     this.playerZ += chargeSpeed * dt;
     this.giantMesh.position.set(0, 0, this.playerZ);
 
-    // Energetic stomping + punching animation down the avenue of buildings!
-    const t = this.time * (13 + this.rampageTapBoost * 7);
+    // Energetic stomping + punching animation down the avenue of 24 landmarks!
+    const t = this.time * (14 + this.rampageTapBoost * 8);
     const { leftLeg, rightLeg, leftArm, rightArm, bodyGroup } = this.giantMesh.userData;
-    leftLeg.rotation.x = Math.sin(t) * 0.7;
-    rightLeg.rotation.x = -Math.sin(t) * 0.7;
+    leftLeg.rotation.x = Math.sin(t) * 0.72;
+    rightLeg.rotation.x = -Math.sin(t) * 0.72;
     this.playerPunchAnim = Math.max(0, this.playerPunchAnim - dt * 4.2);
-    leftArm.rotation.set(-0.9 - Math.sin(t) * 0.55 - this.playerPunchAnim * 0.8, 0, 0.12);
-    rightArm.rotation.set(-0.9 + Math.sin(t) * 0.55 - this.playerPunchAnim * 0.8, 0, -0.12);
-    bodyGroup.position.y = Math.abs(Math.cos(t)) * 0.2;
+    leftArm.rotation.set(-0.9 - Math.sin(t) * 0.58 - this.playerPunchAnim * 0.85, 0, 0.12);
+    rightArm.rotation.set(-0.9 + Math.sin(t) * 0.58 - this.playerPunchAnim * 0.85, 0, -0.12);
+    bodyGroup.position.y = Math.abs(Math.cos(t)) * 0.22;
     bodyGroup.rotation.y = 0;
 
-    // Check collision with each progressively taller building!
+    // Check collision with each progressively taller landmark!
     for (const b of this.buildingLineup.buildings) {
       if (!b.destroyed && this.playerZ >= b.z - b.cfg.d * 0.55 - 1.2) {
         if (this.rampageEnergy >= b.cfg.hp || b.cfg.tier === 1) {
-          this.rampageEnergy = Math.max(0, this.rampageEnergy - b.cfg.hp * 0.55);
+          this.rampageEnergy = Math.max(0, this.rampageEnergy - b.cfg.hp * 0.34);
           this._explodeBuilding(b);
           this._updateTroopBadge();
         } else {
-          // This building is TOO TALL for remaining energy -> dramatic rebound & victory!
           sound.playWallFail();
           this._addShake(0.55);
           this._spawnDustCloud(0, 1.5, b.z - b.cfg.d * 0.5, 10, 1.8, 0xcbb7a1);
@@ -2011,7 +2117,7 @@ export class ColosseGame {
       }
     }
 
-    // Destroyed all 8 buildings up to the 45,0 m Gratte-Ciel!
+    // Destroyed all 24 landmarks up to the 1200 m Space Rocket!
     const lastB = this.buildingLineup.buildings[this.buildingLineup.buildings.length - 1];
     if (lastB && lastB.destroyed && this.playerZ >= lastB.z + 3.5) {
       this._finishVictory();

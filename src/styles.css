@@ -2147,3 +2147,145 @@ body {
   height: 22px;
   accent-color: var(--blue);
 }
+
+/* ===== BOSS FLOATING RED DAMAGE POPUPS & COMBO BADGE ===== */
+.hit-pops-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 32;
+}
+
+.hit-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: var(--font);
+  font-size: 28px;
+  font-weight: 700;
+  color: #ff3b30;
+  -webkit-text-stroke: 4.5px var(--navy);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 rgba(22, 41, 85, 0.45));
+  pointer-events: none;
+  white-space: nowrap;
+  animation: hitPopFloat 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hit-pop.crit {
+  font-size: 36px;
+  color: #ffe042;
+  -webkit-text-stroke: 5.5px var(--navy);
+}
+
+@keyframes hitPopFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.55) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -65%) scale(1.22) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -170%) scale(0.9) rotate(-3deg);
+  }
+}
+
+.boss-combo-badge {
+  position: absolute;
+  top: 72px;
+  right: 12px;
+  z-index: 31;
+  background: linear-gradient(180deg, #ff7854 0%, #e52d27 100%);
+  border: 3px solid var(--navy);
+  border-radius: 16px;
+  padding: 4px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 4px 0 var(--navy), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+
+.boss-combo-badge.hot {
+  background: linear-gradient(180deg, #ffe259 0%, #ff512f 100%);
+}
+
+.boss-combo-badge.bump {
+  animation: comboBump 0.16s ease-out;
+}
+
+@keyframes comboBump {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.22) rotate(-3deg); }
+  100% { transform: scale(1); }
+}
+
+.combo-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+}
+
+.combo-val {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 700;
+  color: #ffe866;
+  -webkit-text-stroke: 3.5px var(--navy);
+  paint-order: stroke fill;
+}
+
+/* ===== REAL PAUSE MENU ===== */
+.pause-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-level-tag {
+  text-align: center;
+  background: #e6effc;
+  border: 2.4px solid var(--navy);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pause-quick-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.p-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 2.2px solid var(--navy);
+  border-radius: 12px;
+  padding: 7px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.p-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}

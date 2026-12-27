@@ -1,11 +1,11 @@
 # COLOSSE — *Ta foule devient un géant vivant*
 
-[![Android](https://img.shields.io/badge/Android-APK-3DDC84)](https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk)
+[![Android](https://img.shields.io/badge/Android-APK%20v4.0-3DDC84)](https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk)
 
 ## 🔗 Liens
 
 - **Dépôt GitHub** : https://github.com/raylix2-hue/colosse-game
-- **Télécharger l'APK Android (v3.0)** : https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk
+- **Télécharger l'APK Android (v4.0)** : https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk
 
 ## 📲 Installer sur Android
 
@@ -13,7 +13,15 @@
 2. Ouvre `COLOSSE.apk`. Android te demande d'autoriser l'installation depuis cette source : accepte.
 3. Appuie sur **Installer**, puis lance **COLOSSE**.
 
-La v3.0 s'installe par-dessus la v2.0 et garde ta progression.
+La v4.0 est signée avec la même clé que les v2.0/v3.0 : elle s'installe par-dessus et garde ta progression.
+
+## 🆕 Nouveautés v4.0
+
+- **12 biomes visuels uniques + Niveau 12 Chaos Mix** : chaque niveau a son propre thème 3D (ciel, brouillard, lumière, bâtiments, arbres, toits) et sa mécanique exclusive (`Voies divisées`, `Scies mobiles`, `Portails mouvants`, `Marteaux écraseurs`, `Tonneaux explosifs`, `Portails mystère ? & Coffres`, `Rouleaux épineux`, `Tremplins`, `Clé d'or & Coffre-fort`, `Vent glacé`, `Pluie de météores`). Le **Niveau 12 (Château Chaos)** change dynamiquement de biome en pleine course et enchaîne toutes les mécaniques !
+- **24 monuments destructibles après le Boss** : `Kiosque (2,5 m)` → `Maisonnette` → `Villa` → `Haussmann` → `Château d'eau` → `Cathédrale` → `Arc de Triomphe (50 m)` → `Obélisque` → `Pyramide de Verre` → `Gratte-Ciel` → **`Tour Eiffel (330 m)`** → **`Burj Khalifa (828 m)`** → **`Fusée Spatiale (1200 m)`** !
+- **Boss vraiment plus durs + Phase d'énervement** : niveaux 1–3 accessibles pour apprendre, puis grosse montée de difficulté à partir du niveau 4. À **50 % de PV**, le Boss s'énerve (aura rouge, secousses, attaques +35 % plus fortes et plus rapides !).
+- **Vraie impression de force** : chiffres de dégâts rouges flottants (`+1`, `-X`, `CRIT!`) qui jaillissent autour du boss à chaque tap, compteur **COMBO ×N** dynamique, et Colosse qui grossit avec ta cadence !
+- **Vrai Menu Pause** : le bouton `||` fige immédiatement la partie et ouvre un menu Pause complet (**Reprendre**, **Recommencer**, toggles **Son / Musique / Vibrations**, **Accueil**).
 
 ## 🎮 Commandes
 
@@ -21,22 +29,11 @@ La v3.0 s'installe par-dessus la v2.0 et garde ta progression.
 |---|---|
 | Course | Glisser le doigt à gauche ou à droite |
 | Mur ou rivière | Glisser le doigt vers l'avant (comme un scroll) |
-| Boss | Taper très vite |
-| Immeubles | Taper pour accélérer et détruire |
+| Boss | Taper très vite (enchaîne les combos !) |
+| Monuments (24 paliers) | Taper pour accélérer et exploser plus de structures |
 | Clavier (web) | Flèches ou `Q`/`D` pour bouger, `Espace` pour frapper |
 
-Jeu mobile hyper-casual 3D (portrait, en français), inspiré du jeu créé par Claude dans la vidéo d'Aywen (https://youtu.be/4DoaH3PeLIM). Il fonctionne dans le navigateur (Three.js) et s'installe sur Android sous forme d'APK (WebView).
-
-## Le concept
-
-1. **Course** : tu fais glisser le doigt à gauche/droite pour guider ta foule bleue dans la rue. Elle ramasse des recrues grises et passe des portails (`+14`, `×2`, `-6`, `÷2`). Elle évite ou affronte les foules rouges.
-2. **Murs et rivières** : devant un mur de briques ou une rivière, la foule devient un **géant**. Tu fais glisser le doigt **vers l'avant** (comme un scroll) pour le frapper ou sauter par-dessus. Il faut assez de troupes, sinon tu perds.
-3. **Boss de Noël** : le combat commence tout de suite dans l'arène cerclée de rouge. Tu **tapotes** pour enchaîner les coups (crochet, uppercut, double smash). Le boss riposte. Une barre de tir à la corde bleu/rouge montre qui gagne.
-4. **Rampage d'immeubles** : après le boss, une avenue d'immeubles de plus en plus hauts t'attend, de `2,5 m` (kiosque) à `45 m` (gratte-ciel). Tu tapotes pour les raser. La taille détruite s'affiche en direct et sur la règle de victoire.
-5. **Bonus** : à la fin de chaque niveau, tu choisis **1 carte parmi 3**, tirées au hasard dans **20 améliorations** (renforts, grands bras, casque, aimant, bouclier, critique, second souffle, titan suprême…). Un bouton permet de relancer le tirage (25 pièces). La boutique propose les mêmes 20 bonus et 6 skins.
-6. **Carte du monde** : 12 niveaux sur une carte illustrée (générée avec Nano Banana). Chaque niveau apporte une nouvelle mécanique : scies, portails mobiles, marteaux, tonneaux, coffres, rouleaux, tremplins, clé et coffre-fort, vent, météores…
-
-## Lancer le jeu
+## Lancer le jeu en local
 
 ```bash
 npm install
@@ -49,21 +46,10 @@ npm run preview -- --port 5173 --host 0.0.0.0
 
 | Fichier | Rôle |
 |---|---|
-| `src/game.js` | Moteur de jeu 3D : course, géant, boss, immeubles, collisions |
-| `src/world.js` | Construction de la ville et de tous les obstacles 3D |
-| `src/levels.js` | Les 12 niveaux et leurs positions sur la carte |
-| `src/state.js` | Sauvegarde, 20 bonus, skins, récompenses quotidiennes |
-| `src/main.js` | Interface : menus, carte, boutique, victoire, tirage de bonus |
+| `src/game.js` | Moteur 3D : course, pause, morphing Chaos, boss + enrage, 24 monuments |
+| `src/world.js` | Ville thématique (12 biomes), obstacles 3D et monuments (Tour Eiffel, Arc, Fusée...) |
+| `src/levels.js` | Les 12 biomes, 12 niveaux exclusifs et courbe de difficulté |
+| `src/state.js` | Sauvegarde, 20 bonus, skins, 24 structures et paliers de hauteur |
+| `src/main.js` | Interface : menus, Pause, dégâts flottants, carte du monde, boutique, tirage 3/20 |
 | `src/styles.css` | Style cartoon (contours bleu marine, boutons glossy) |
-| `src/assets/` | Illustrations (icônes, carte du monde) |
 | `android-app/` | Projet Android natif (WebView plein écran, vibrations, partage) |
-
-## Construire l'APK
-
-1. Lance `npm run build`.
-2. Copie `dist/index.html` vers `android-app/assets/index.html`.
-3. Compile avec les build-tools Android (aapt2, d8, zipalign), puis signe avec `apksigner`. La clé de signature n'est pas dans le dépôt.
-
-## Technologies
-
-Three.js, Vite (vite-plugin-singlefile), JavaScript, Android WebView. Le tout est gratuit, sans serveur.

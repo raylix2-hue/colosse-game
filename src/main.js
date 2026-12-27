@@ -171,15 +171,15 @@ function showTutorial(mode) {
   }
 }
 
-// Map destroyed building height (2,5 m .. 45,0 m) smoothly across the 5 vertical ruler landmark slots
+// Map destroyed landmark height (2,5 m .. 1200 m) cleanly across the 5 vertical ruler slots
 function computeRulerPct(meters) {
   const pts = [
     { m: 0, p: 6 },
     { m: 2.5, p: 18 },
-    { m: 7.5, p: 38 },
-    { m: 16.0, p: 58 },
-    { m: 32.0, p: 78 },
-    { m: 45.0, p: 94 }
+    { m: 25, p: 38 },
+    { m: 50, p: 58 },
+    { m: 330, p: 78 },
+    { m: 1200, p: 94 }
   ];
   if (meters <= 0) return 6;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -191,6 +191,29 @@ function computeRulerPct(meters) {
     }
   }
   return 95;
+}
+
+function spawnBossHitPop({ x, y, text, isCrit, combo }) {
+  const layer = el('hit-pops-layer');
+  if (layer) {
+    const pop = document.createElement('div');
+    pop.className = `hit-pop ${isCrit ? 'crit' : ''}`;
+    pop.style.left = `${Math.max(40, Math.min(350, x))}px`;
+    pop.style.top = `${Math.max(90, Math.min(620, y))}px`;
+    pop.textContent = text;
+    layer.appendChild(pop);
+    setTimeout(() => pop.remove(), 650);
+  }
+  const comboBadge = el('boss-combo-badge');
+  const comboVal = el('boss-combo-val');
+  if (comboBadge && comboVal && combo >= 2) {
+    comboBadge.classList.remove('hidden');
+    comboBadge.classList.toggle('hot', combo >= 12);
+    comboVal.textContent = `×${combo}`;
+    comboBadge.classList.remove('bump');
+    void comboBadge.offsetWidth;
+    comboBadge.classList.add('bump');
+  }
 }
 
 // ===== GAME ENGINE WIRING =====
@@ -238,8 +261,10 @@ const game = new ColosseGame(canvas, {
     } else {
       hudBossBar.classList.add('hidden');
       hudRunBar.classList.remove('hidden');
+      el('boss-combo-badge')?.classList.add('hidden');
     }
   },
+  onBossHitPop: spawnBossHitPop,
   onTutorial: (mode) => showTutorial(mode),
   onBanner: (text) => showGameplayBanner(text, false, 3000),
   onBuildingSize: (visible, meters, bannerText) => {
@@ -377,9 +402,9 @@ function showVictorySequence(result) {
   el('victory-coins').textContent = `+${result.coinsEarned}`;
   el('next-eyes-fill').style.width = `${Math.min(100, (state.currentLevel / LEVELS.length) * 100)}%`;
 
-  // 3 Star Slots Arc with building height milestones (7,5 m & 16 m)
+  // 3 Star Slots Arc with landmark height milestones (50 m Arc de Triomphe & 330 m Tour Eiffel)
   const starsRow = el('victory-stars-row');
-  const reqs = ['', '7,5 m', '16 m'];
+  const reqs = ['', '50 m', '330 m'];
   starsRow.innerHTML = [1, 2, 3]
     .map((idx) => {
       const earned = idx <= result.stars;
@@ -787,6 +812,22 @@ function renderOptionsModal() {
   el('opt-shadows').checked = state.options.shadows;
 }
 
+function openPauseMenu() {
+  if (currentMode !== 'play') return;
+  game.setPaused(true);
+  const lvl = LEVELS.find((l) => l.id === state.currentLevel) || LEVELS[0];
+  el('pause-level-tag').textContent = `NIVEAU ${lvl.id} — ${lvl.name}`;
+  el('pause-opt-sfx').checked = state.options.sfx;
+  el('pause-opt-music').checked = state.options.music;
+  el('pause-opt-shake').checked = state.options.shake;
+  el('modal-pause').classList.remove('hidden');
+}
+
+function closePauseMenu() {
+  el('modal-pause').classList.add('hidden');
+  game.setPaused(false);
+}
+
 // ===== UI EVENT LISTENERS =====
 function bindUI() {
   el('btn-play').addEventListener('click', () => {
@@ -797,11 +838,41 @@ function bindUI() {
 
   el('btn-pause').addEventListener('click', () => {
     sound.playClick();
-    openMenu();
+    openPauseMenu();
   });
   el('btn-pause-boss').addEventListener('click', () => {
     sound.playClick();
+    openPauseMenu();
+  });
+
+  el('btn-pause-resume').addEventListener('click', () => {
+    sound.playClick();
+    closePauseMenu();
+  });
+
+  el('btn-pause-restart').addEventListener('click', () => {
+    sound.playClick();
+    el('modal-pause').classList.add('hidden');
+    el('boss-combo-badge')?.classList.add('hidden');
+    game.setPaused(false);
+    launchLevel(state.currentLevel);
+  });
+
+  el('btn-pause-home').addEventListener('click', () => {
+    sound.playClick();
+    el('modal-pause').classList.add('hidden');
+    el('boss-combo-badge')?.classList.add('hidden');
+    game.setPaused(false);
     openMenu();
+  });
+
+  ['sfx', 'music', 'shake'].forEach((k) => {
+    el(`pause-opt-${k}`).addEventListener('change', (e) => {
+      state.options[k] = e.target.checked;
+      saveState(state);
+      sound.setOptions(state.options);
+      game.applyOptions(state.options);
+    });
   });
 
   el('coin-pill').addEventListener('click', () => {

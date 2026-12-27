@@ -264,24 +264,40 @@ export const ALL_UPGRADES = [
 
 export const UPGRADES_BY_ID = Object.fromEntries(ALL_UPGRADES.map((u) => [u.id, u]));
 
-// 8 progressively taller destructible buildings after the Boss fight!
+// 24 progressively taller destructible landmarks after the Boss fight (Kiosque 2,5 m -> Tour Eiffel 330 m -> Fusée 1200 m!)
 export const DESTRUCTIBLE_BUILDINGS = [
-  { tier: 1, name: 'Kiosque', meters: 2.5, hp: 10, coins: 8, w: 3.4, d: 2.8, h: 2.2, floors: 1, color: 0xf4ebe1, roof: 0xf2543d },
-  { tier: 2, name: 'Maisonnette', meters: 4.5, hp: 16, coins: 12, w: 4.0, d: 3.1, h: 3.4, floors: 2, color: 0xefe3d5, roof: 0xeb5e47 },
-  { tier: 3, name: 'Villa', meters: 7.5, hp: 24, coins: 16, w: 4.5, d: 3.3, h: 4.8, floors: 3, color: 0xe8dacb, roof: 0x1c7eff },
-  { tier: 4, name: 'Petit Immeuble', meters: 11.0, hp: 34, coins: 22, w: 5.0, d: 3.5, h: 6.4, floors: 4, color: 0xf2e9df, roof: 0xf2543d },
-  { tier: 5, name: 'Haussmann', meters: 16.0, hp: 48, coins: 30, w: 5.4, d: 3.7, h: 8.2, floors: 5, color: 0xe5d7c8, roof: 0x334155 },
-  { tier: 6, name: 'Résidence', meters: 23.0, hp: 66, coins: 40, w: 5.8, d: 3.9, h: 10.4, floors: 6, color: 0xede2d6, roof: 0xeb5e47 },
-  { tier: 7, name: 'Tour Bureaux', meters: 32.0, hp: 90, coins: 55, w: 6.2, d: 4.1, h: 13.0, floors: 7, color: 0xdce6f5, roof: 0x1c7eff },
-  { tier: 8, name: 'Gratte-Ciel', meters: 45.0, hp: 125, coins: 85, w: 6.6, d: 4.4, h: 16.5, floors: 9, color: 0xcfe0fa, roof: 0xffc828 }
+  { tier: 1, style: 'box', name: 'Kiosque', meters: 2.5, hp: 10, coins: 4, w: 3.2, d: 2.6, h: 2.1, floors: 1, color: 0xf4ebe1, roof: 0xf2543d },
+  { tier: 2, style: 'box', name: 'Abribus', meters: 3.5, hp: 13, coins: 5, w: 3.5, d: 2.4, h: 2.5, floors: 1, color: 0xdbeafe, roof: 0x1c7eff },
+  { tier: 3, style: 'box', name: 'Maisonnette', meters: 5, hp: 16, coins: 6, w: 3.8, d: 2.9, h: 3.1, floors: 2, color: 0xefe3d5, roof: 0xeb5e47 },
+  { tier: 4, style: 'box', name: 'Boulangerie', meters: 7, hp: 20, coins: 7, w: 4.1, d: 3.0, h: 3.7, floors: 2, color: 0xfde68a, roof: 0xd97706 },
+  { tier: 5, style: 'box', name: 'Villa', meters: 9, hp: 25, coins: 8, w: 4.4, d: 3.2, h: 4.3, floors: 3, color: 0xe8dacb, roof: 0x1c7eff },
+  { tier: 6, style: 'box', name: 'Garage', meters: 11, hp: 30, coins: 9, w: 4.7, d: 3.2, h: 4.8, floors: 2, color: 0xe2e8f0, roof: 0x475569 },
+  { tier: 7, style: 'box', name: 'Petit Immeuble', meters: 14, hp: 36, coins: 11, w: 4.8, d: 3.4, h: 5.5, floors: 3, color: 0xf2e9df, roof: 0xf2543d },
+  { tier: 8, style: 'box', name: "Immeuble d'angle", meters: 17, hp: 43, coins: 12, w: 5.0, d: 3.5, h: 6.2, floors: 4, color: 0xfce7f3, roof: 0xdb2777 },
+  { tier: 9, style: 'box', name: 'Haussmann', meters: 21, hp: 51, coins: 14, w: 5.3, d: 3.6, h: 7.0, floors: 5, color: 0xe5d7c8, roof: 0x334155 },
+  { tier: 10, style: 'box', name: 'Résidence', meters: 25, hp: 60, coins: 16, w: 5.5, d: 3.7, h: 7.8, floors: 5, color: 0xede2d6, roof: 0xeb5e47 },
+  { tier: 11, style: 'box', name: 'Hôtel Luxe', meters: 30, hp: 70, coins: 18, w: 5.7, d: 3.8, h: 8.6, floors: 6, color: 0xfef3c7, roof: 0xf59e0b },
+  { tier: 12, style: 'watertower', name: "Château d'eau", meters: 36, hp: 82, coins: 20, w: 4.6, d: 3.6, h: 9.2, floors: 4, color: 0xe0f2fe, roof: 0x0284c7 },
+  { tier: 13, style: 'church', name: 'Cathédrale', meters: 43, hp: 96, coins: 22, w: 5.6, d: 3.9, h: 10.2, floors: 5, color: 0xf5f5f4, roof: 0x64748b },
+  { tier: 14, style: 'arch', name: 'Arc de Triomphe', meters: 50, hp: 112, coins: 26, w: 6.6, d: 3.6, h: 9.8, floors: 4, color: 0xf3ead8, roof: 0xc2b29b },
+  { tier: 15, style: 'spire', name: 'Beffroi', meters: 60, hp: 130, coins: 28, w: 4.4, d: 3.6, h: 11.4, floors: 6, color: 0xfde8d0, roof: 0x9a3412 },
+  { tier: 16, style: 'obelisk', name: 'Obélisque', meters: 72, hp: 150, coins: 32, w: 3.2, d: 3.0, h: 12.6, floors: 6, color: 0xfef08a, roof: 0xd97706 },
+  { tier: 17, style: 'pyramid', name: 'Pyramide Verre', meters: 85, hp: 172, coins: 35, w: 6.8, d: 4.6, h: 9.8, floors: 5, color: 0x7dd3fc, roof: 0x0ea5e9 },
+  { tier: 18, style: 'box', name: 'Tour Bureaux', meters: 105, hp: 198, coins: 40, w: 5.8, d: 4.0, h: 13.5, floors: 7, color: 0xdce6f5, roof: 0x1c7eff },
+  { tier: 19, style: 'box', name: 'Gratte-Ciel', meters: 130, hp: 228, coins: 45, w: 6.2, d: 4.2, h: 15.0, floors: 8, color: 0xcfe0fa, roof: 0xffc828 },
+  { tier: 20, style: 'spire', name: 'Empire Tower', meters: 165, hp: 262, coins: 52, w: 5.8, d: 4.1, h: 16.4, floors: 8, color: 0xe2e8f0, roof: 0x2563eb },
+  { tier: 21, style: 'spire', name: "Flèche d'Or", meters: 210, hp: 300, coins: 60, w: 5.4, d: 3.9, h: 17.5, floors: 8, color: 0xfef08a, roof: 0xeab308 },
+  { tier: 22, style: 'eiffel', name: 'Tour Eiffel', meters: 330, hp: 355, coins: 85, w: 6.6, d: 4.8, h: 19.5, floors: 9, color: 0xc49a6c, roof: 0x8b5e34 },
+  { tier: 23, style: 'burj', name: 'Burj Khalifa', meters: 828, hp: 430, coins: 120, w: 6.2, d: 4.4, h: 22.0, floors: 9, color: 0xbae6fd, roof: 0x0284c7 },
+  { tier: 24, style: 'rocket', name: 'Fusée Spatiale', meters: 1200, hp: 520, coins: 200, w: 5.2, d: 4.0, h: 23.5, floors: 8, color: 0xf8fafc, roof: 0xef4444 }
 ];
 
 export const HEIGHT_LANDMARKS = [
   { meters: 2.5, label: 'Kiosque', icon: 'bus' },
-  { meters: 7.5, label: 'Villa', icon: 'house' },
-  { meters: 16.0, label: 'Immeuble', icon: 'building' },
-  { meters: 32.0, label: 'Tour', icon: 'tower' },
-  { meters: 45.0, label: 'Gratte-ciel', icon: 'sky' }
+  { meters: 25, label: 'Immeuble', icon: 'house' },
+  { meters: 50, label: 'Arc de Triomphe', icon: 'building' },
+  { meters: 330, label: 'Tour Eiffel', icon: 'tower' },
+  { meters: 1200, label: 'Fusée Spatiale', icon: 'sky' }
 ];
 
 export const DAILY_REWARDS = [

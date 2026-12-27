@@ -957,14 +957,28 @@ export function createVictoryBoulevard(startZ) {
   return { group, flags };
 }
 
-// Bright Cream-Ivory Low-Poly City with Coral-Red Roofs & Diagonal Lavender Shadows (crop_01..crop_10!)
-export function createCreamCity(scene, trackLength) {
+// Themed Low-Poly City supporting 12 distinct visual biomes (Coastal, Marble, Construction, Factory, Glacier, Night, Chaos!)
+export function createCreamCity(scene, trackLength, biome = null) {
+  const b = biome || {
+    ground: 0xf2ede6,
+    bldgA: '#EDE2D6',
+    bldgB: '#E5D8CB',
+    bldgC: 0xf5efe8,
+    winHex: '#C6B5A6',
+    roof: 0xeb5e47,
+    roofAlt: 0xf7f5f2,
+    lamp: 0xb9aa9c,
+    trunk: 0x9c8b7d,
+    leaf: 0xb8bfd0,
+    prop: 0xf2543d
+  };
+
   const cityGroup = new THREE.Group();
   const interactiveProps = [];
 
-  const totalLen = trackLength + 140;
+  const totalLen = trackLength + 290;
   const roadMat = new THREE.MeshStandardMaterial({
-    color: 0xfaf4eb,
+    color: b.id === 'starlight' || b.id === 'chaos' ? 0x3b4866 : 0xfaf4eb,
     roughness: 0.92,
     metalness: 0.01
   });
@@ -973,8 +987,11 @@ export function createCreamCity(scene, trackLength) {
   road.receiveShadow = true;
   cityGroup.add(road);
 
-  // Taupe dashed center lane markings
-  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc7bdb1, roughness: 0.95 });
+  // Dashed center lane markings
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: b.id === 'starlight' || b.id === 'chaos' ? 0x7c8db5 : 0xc7bdb1,
+    roughness: 0.95
+  });
   const stripeGeo = new THREE.BoxGeometry(0.22, 0.03, 2.6);
   for (let z = -10; z < trackLength - 11; z += 5.8) {
     const s = new THREE.Mesh(stripeGeo, stripeMat);
@@ -994,8 +1011,8 @@ export function createCreamCity(scene, trackLength) {
     }
   }
 
-  // Raised cream sidewalks
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0xede4da, roughness: 0.86 });
+  // Raised sidewalks tinted to biome
+  const curbMat = new THREE.MeshStandardMaterial({ color: b.ground, roughness: 0.86 });
   [-1, 1].forEach((side) => {
     const curb = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.36, totalLen), curbMat);
     curb.position.set(side * (TRACK_HALF + 0.57), 0.14, totalLen / 2 - 20);
@@ -1004,25 +1021,23 @@ export function createCreamCity(scene, trackLength) {
     cityGroup.add(curb);
   });
 
-  // Expansive cream ground plane
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(250, totalLen + 150),
-    new THREE.MeshStandardMaterial({ color: 0xf2ede6, roughness: 1 })
-  );
+  // Expansive themed ground plane
+  const groundMat = new THREE.MeshStandardMaterial({ color: b.ground, roughness: 1 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, totalLen + 160), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.05, totalLen / 2);
   ground.receiveShadow = true;
   cityGroup.add(ground);
 
-  const winTexA = createWindowTexture('#EDE2D6', '#C6B5A6');
-  const winTexB = createWindowTexture('#E5D8CB', '#BBA898');
+  const winTexA = createWindowTexture(b.bldgA, b.winHex);
+  const winTexB = createWindowTexture(b.bldgB, b.winHex);
   const bldgMats = [
-    new THREE.MeshStandardMaterial({ map: winTexA, roughness: 0.84 }),
-    new THREE.MeshStandardMaterial({ map: winTexB, roughness: 0.86 }),
-    new THREE.MeshStandardMaterial({ color: 0xf5efe8, roughness: 0.88 })
+    new THREE.MeshStandardMaterial({ map: winTexA, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ map: winTexB, roughness: 0.84 }),
+    new THREE.MeshStandardMaterial({ color: b.bldgC, roughness: 0.86 })
   ];
-  const coralRoofMat = new THREE.MeshStandardMaterial({ color: 0xeb5e47, roughness: 0.52 });
-  const whiteRoofMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f2, roughness: 0.72 });
+  const primaryRoofMat = new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.5 });
+  const altRoofMat = new THREE.MeshStandardMaterial({ color: b.roofAlt, roughness: 0.65 });
 
   let seed = 108;
   const rand = () => {
@@ -1030,14 +1045,13 @@ export function createCreamCity(scene, trackLength) {
     return (seed - 1) / 2147483646;
   };
 
-  for (let z = -10; z < totalLen - 12; z += 11) {
+  for (let z = -10; z < totalLen - 12; z += 12) {
     [-1, 1].forEach((side) => {
       if (Math.abs(z - trackLength) < 11.5) return;
 
       const w = 5.4 + rand() * 4.2;
       const d = 6.2 + rand() * 3.8;
-      // Right-side buildings slightly taller & closer so they cast the iconic diagonal lavender shadow onto the right lane!
-      const h = (side > 0 ? 11 : 8) + rand() * 13;
+      const h = (side > 0 ? 11 : 8) + rand() * 14;
       const mat = bldgMats[Math.floor(rand() * bldgMats.length)];
       const x = side * (TRACK_HALF + (side > 0 ? 2.4 : 3.4) + w / 2 + rand() * 1.8);
       const bz = z + (rand() - 0.5) * 2.5;
@@ -1048,29 +1062,27 @@ export function createCreamCity(scene, trackLength) {
       bldg.receiveShadow = true;
       cityGroup.add(bldg);
 
-      // Stepped coral-red penthouse tier on buildings (just like crop_10!)
-      const hasCoral = rand() > 0.28;
+      const usePrimary = rand() > 0.3;
       const roof = new THREE.Mesh(
         new THREE.BoxGeometry(w + 0.42, 0.5, d + 0.42),
-        hasCoral ? coralRoofMat : whiteRoofMat
+        usePrimary ? primaryRoofMat : altRoofMat
       );
       roof.position.set(x, h + 0.15, bz);
       roof.castShadow = true;
       cityGroup.add(roof);
 
-      if (hasCoral && rand() > 0.45) {
+      if (usePrimary && rand() > 0.45) {
         const tierW = w * 0.62;
         const tierD = d * 0.62;
         const tierH = 2.6;
         const tier = new THREE.Mesh(new THREE.BoxGeometry(tierW, tierH, tierD), mat);
         tier.position.set(x, h + tierH / 2 + 0.3, bz);
         tier.castShadow = true;
-        const tierCap = new THREE.Mesh(new THREE.BoxGeometry(tierW + 0.32, 0.38, tierD + 0.32), coralRoofMat);
+        const tierCap = new THREE.Mesh(new THREE.BoxGeometry(tierW + 0.32, 0.38, tierD + 0.32), primaryRoofMat);
         tierCap.position.set(x, h + tierH + 0.45, bz);
         cityGroup.add(tier, tierCap);
       }
 
-      // Far skyline
       const h2 = 13 + rand() * 18;
       const far = new THREE.Mesh(new THREE.BoxGeometry(7 + rand() * 5, h2, 7 + rand() * 5), bldgMats[2]);
       far.position.set(side * (TRACK_HALF + 16 + rand() * 11), h2 / 2, z);
@@ -1078,28 +1090,29 @@ export function createCreamCity(scene, trackLength) {
     });
   }
 
-  // Streetlamps (crop_07), stylized low-poly trees (crop_01), and knockable roadside props
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xb9aa9c, roughness: 0.7 });
-  const coneMat = new THREE.MeshStandardMaterial({ color: 0xf2543d, roughness: 0.45 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x9c8b7d, roughness: 0.8 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0xb8bfd0, roughness: 0.75 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.7 });
+  const coneMat = new THREE.MeshStandardMaterial({ color: b.prop, roughness: 0.45 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: b.trunk, roughness: 0.8 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: b.leaf, roughness: 0.75 });
 
   for (let z = 12; z < trackLength - 14; z += 13) {
     const side = z % 26 === 12 ? 1 : -1;
-    // Place trees & lamps on the sidewalk (outside the road), and small knockable cones near the curb!
     if (z % 39 === 12) {
       const tree = new THREE.Group();
       tree.position.set(side * (TRACK_HALF + 1.1), 0, z);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 8), trunkMat);
       trunk.position.y = 0.55;
       trunk.castShadow = true;
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), leafMat);
-      crown.position.y = 1.55;
+      const isPine = b.id === 'glacier' || b.id === 'starlight';
+      const crown = new THREE.Mesh(
+        isPine ? new THREE.ConeGeometry(0.85, 1.9, 8) : new THREE.DodecahedronGeometry(0.76, 0),
+        leafMat
+      );
+      crown.position.y = isPine ? 1.85 : 1.55;
       crown.castShadow = true;
       tree.add(trunk, crown);
       cityGroup.add(tree);
     } else if (z % 26 === 12) {
-      // L-shaped streetlamp casting shadow onto road (crop_04 & crop_07!)
       const lamp = new THREE.Group();
       lamp.position.set(side * (TRACK_HALF + 0.55), 0, z);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8), lampMat);
@@ -1112,7 +1125,6 @@ export function createCreamCity(scene, trackLength) {
       cityGroup.add(lamp);
     }
 
-    // Knockable street prop near the edge of the lane
     const px = -side * (TRACK_HALF - 0.62);
     const prop = new THREE.Group();
     prop.position.set(px, 0, z + 4);
@@ -1127,7 +1139,7 @@ export function createCreamCity(scene, trackLength) {
   }
 
   scene.add(cityGroup);
-  return { cityGroup, interactiveProps };
+  return { cityGroup, interactiveProps, groundMat, roadMat, curbMat };
 }
 
 // ===== NEW LEVEL MECHANICS & POST-BOSS DESTRUCTIBLE BUILDINGS =====
@@ -1571,69 +1583,151 @@ export function createBossMeteor(zPos, xPos, dmg = 18) {
   return { group, ring, rock, x: xPos, z: zPos, dmg, falling: false, impacted: false };
 }
 
-// 13. Post-Boss Progressive Destructible Buildings Lineup (Smallest 2,5 m -> Giant 45,0 m!)
+// 13. Post-Boss Progressive Destructible Landmarks Lineup (24 structures: Kiosque 2,5 m -> Tour Eiffel 330 m -> Fusée 1200 m!)
 export function createDestructibleBuildingsLineup(startZ, buildingConfigs) {
   const group = new THREE.Group();
   const buildings = [];
 
   const winTex = createWindowTexture('#F2E9DF', '#9FB3C8');
 
+  const addBlock = (bGroup, blocks, geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    bGroup.add(m);
+    blocks.push(m);
+  };
+
   buildingConfigs.forEach((cfg, idx) => {
-    const z = startZ + 14 + idx * 9.6;
+    const z = startZ + 14 + idx * 9.8;
     const bGroup = new THREE.Group();
     bGroup.position.set(0, 0, z);
 
     const blocks = [];
-    const cols = 3;
-    const rows = Math.min(cfg.floors + 1, 7);
-    const bw = cfg.w / cols;
-    const bh = cfg.h / rows;
-    const bd = cfg.d;
-
     const wallMat = new THREE.MeshStandardMaterial({
-      map: winTex,
+      map: cfg.style === 'box' || cfg.style === 'spire' || cfg.style === 'burj' ? winTex : null,
       color: cfg.color,
-      roughness: 0.78
+      roughness: cfg.style === 'pyramid' ? 0.25 : 0.72,
+      metalness: cfg.style === 'eiffel' || cfg.style === 'pyramid' ? 0.35 : 0.05
     });
     const roofMat = new THREE.MeshStandardMaterial({
       color: cfg.roof,
-      roughness: 0.45
+      roughness: 0.42
     });
 
-    const cellGeo = new THREE.BoxGeometry(bw - 0.05, bh - 0.05, bd);
-    for (let r = 0; r < rows; r++) {
+    if (cfg.style === 'arch') {
+      // Iconic Arc de Triomphe with twin pillars & crowned lintel!
+      const pw = cfg.w * 0.26;
+      const ph = cfg.h * 0.65;
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(pw, ph, cfg.d), wallMat, -cfg.w * 0.32, ph / 2, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(pw, ph, cfg.d), wallMat, cfg.w * 0.32, ph / 2, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w, cfg.h * 0.24, cfg.d), wallMat, 0, ph + cfg.h * 0.12, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w + 0.35, 0.55, cfg.d + 0.35), roofMat, 0, ph + cfg.h * 0.28, 0);
+    } else if (cfg.style === 'eiffel') {
+      // Iconic Tour Eiffel lattice tiers + golden tip!
+      const legMat = new THREE.MeshStandardMaterial({ color: 0xb88b5a, metalness: 0.45, roughness: 0.4 });
+      const legH = cfg.h * 0.32;
+      [
+        [-1.9, -1.2],
+        [1.9, -1.2],
+        [-1.9, 1.2],
+        [1.9, 1.2]
+      ].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.95, legH, 0.95), legMat);
+        leg.position.set(lx, legH / 2, lz);
+        leg.rotation.z = lx > 0 ? 0.14 : -0.14;
+        leg.castShadow = true;
+        bGroup.add(leg);
+        blocks.push(leg);
+      });
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(4.4, 0.7, 3.2), roofMat, 0, legH + 0.3, 0);
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(1.15, 1.9, cfg.h * 0.26, 4), legMat, 0, legH + cfg.h * 0.16, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(2.6, 0.6, 2.2), roofMat, 0, legH + cfg.h * 0.31, 0);
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(0.32, 0.95, cfg.h * 0.32, 4), legMat, 0, legH + cfg.h * 0.49, 0);
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(0.08, 0.2, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0xffd54a }), 0, cfg.h - 0.3, 0);
+    } else if (cfg.style === 'burj') {
+      // Stepped supertall Burj Khalifa glass skyscraper
+      const tiers = 6;
+      let cy = 0;
+      for (let i = 0; i < tiers; i++) {
+        const frac = 1 - i / (tiers + 0.5);
+        const th = cfg.h / tiers;
+        const tw = cfg.w * frac;
+        const td = cfg.d * frac;
+        addBlock(bGroup, blocks, new THREE.BoxGeometry(tw, th - 0.06, td), wallMat, 0, cy + th / 2, 0);
+        addBlock(bGroup, blocks, new THREE.BoxGeometry(tw + 0.12, 0.22, td + 0.12), roofMat, 0, cy + th, 0);
+        cy += th;
+      }
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(0.1, 0.28, 3.2, 8), roofMat, 0, cy + 1.5, 0);
+    } else if (cfg.style === 'rocket') {
+      // Giant Space Rocket with red nosecone & 4 boosters!
+      const bodyH = cfg.h * 0.68;
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(1.45, 1.55, bodyH, 12), wallMat, 0, bodyH / 2 + 1.2, 0);
+      addBlock(bGroup, blocks, new THREE.ConeGeometry(1.5, cfg.h * 0.26, 12), roofMat, 0, bodyH + 1.2 + cfg.h * 0.13, 0);
+      [
+        [-1.8, 0],
+        [1.8, 0],
+        [0, -1.6],
+        [0, 1.6]
+      ].forEach(([bx, bz]) => {
+        addBlock(bGroup, blocks, new THREE.BoxGeometry(0.95, 3.2, 0.95), roofMat, bx, 1.6, bz);
+      });
+    } else if (cfg.style === 'pyramid') {
+      const levels = 5;
+      const lh = cfg.h / levels;
+      for (let i = 0; i < levels; i++) {
+        const s = 1 - i * 0.18;
+        addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w * s, lh - 0.05, cfg.d * s), wallMat, 0, lh * (i + 0.5), 0);
+      }
+    } else if (cfg.style === 'obelisk') {
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(0.75, 1.45, cfg.h - 1.8, 4), wallMat, 0, (cfg.h - 1.8) / 2, 0);
+      addBlock(bGroup, blocks, new THREE.ConeGeometry(0.85, 2.0, 4), roofMat, 0, cfg.h - 0.9, 0);
+    } else if (cfg.style === 'watertower') {
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(0.9, 1.35, cfg.h * 0.62, 8), roofMat, 0, cfg.h * 0.31, 0);
+      addBlock(bGroup, blocks, new THREE.CylinderGeometry(2.3, 2.1, cfg.h * 0.36, 12), wallMat, 0, cfg.h * 0.8, 0);
+    } else if (cfg.style === 'church') {
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w, cfg.h * 0.58, cfg.d), wallMat, 0, cfg.h * 0.29, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(1.4, cfg.h * 0.38, 1.4), wallMat, -cfg.w * 0.3, cfg.h * 0.72, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(1.4, cfg.h * 0.38, 1.4), wallMat, cfg.w * 0.3, cfg.h * 0.72, 0);
+      addBlock(bGroup, blocks, new THREE.ConeGeometry(0.95, 2.2, 4), roofMat, -cfg.w * 0.3, cfg.h * 0.96, 0);
+      addBlock(bGroup, blocks, new THREE.ConeGeometry(0.95, 2.2, 4), roofMat, cfg.w * 0.3, cfg.h * 0.96, 0);
+    } else if (cfg.style === 'spire') {
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w, cfg.h * 0.58, cfg.d), wallMat, 0, cfg.h * 0.29, 0);
+      addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w * 0.68, cfg.h * 0.26, cfg.d * 0.68), wallMat, 0, cfg.h * 0.7, 0);
+      addBlock(bGroup, blocks, new THREE.ConeGeometry(cfg.w * 0.35, cfg.h * 0.24, 6), roofMat, 0, cfg.h * 0.94, 0);
+    } else {
+      // Classic destructible apartment / shop / skyscraper made of flying brick-window cubes!
+      const cols = 3;
+      const rows = Math.min(cfg.floors + 1, 7);
+      const bw = cfg.w / cols;
+      const bh = cfg.h / rows;
+      const bd = cfg.d;
+      const cellGeo = new THREE.BoxGeometry(bw - 0.05, bh - 0.05, bd);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          addBlock(bGroup, blocks, cellGeo, wallMat, (c - 1) * bw, bh * (r + 0.5), 0);
+        }
+      }
+      const capGeo = new THREE.BoxGeometry(bw + 0.14, 0.45, bd + 0.28);
       for (let c = 0; c < cols; c++) {
-        const m = new THREE.Mesh(cellGeo, wallMat);
-        m.position.set((c - 1) * bw, bh * (r + 0.5), 0);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        bGroup.add(m);
-        blocks.push(m);
+        addBlock(bGroup, blocks, capGeo, roofMat, (c - 1) * bw, cfg.h + 0.22, 0);
       }
     }
 
-    const capGeo = new THREE.BoxGeometry(bw + 0.14, 0.48, bd + 0.28);
-    for (let c = 0; c < cols; c++) {
-      const cap = new THREE.Mesh(capGeo, roofMat);
-      cap.position.set((c - 1) * bw, cfg.h + 0.24, 0);
-      cap.castShadow = true;
-      bGroup.add(cap);
-      blocks.push(cap);
-    }
-
     const meterStr = `${String(cfg.meters).replace('.', ',')} m`;
-    const badge = makeSpriteLabel(`${meterStr}`, {
+    const badge = makeSpriteLabel(`${cfg.name} · ${meterStr}`, {
       bg: '#162955',
       color: '#FFE066',
       stroke: '#162955',
       strokeWidth: 4,
-      fontSize: 64,
-      width: 260,
-      height: 100,
-      scaleX: 2.9,
-      scaleY: 1.12
+      fontSize: 48,
+      width: 390,
+      height: 92,
+      scaleX: 4.1,
+      scaleY: 0.98
     });
-    badge.position.set(0, cfg.h + 1.55, -bd * 0.4);
+    badge.position.set(0, cfg.h + 1.85, -cfg.d * 0.42);
     bGroup.add(badge);
 
     group.add(bGroup);
