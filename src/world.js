@@ -1181,64 +1181,66 @@ export function createCreamCity(scene, trackLength, biome = null) {
     return holder;
   };
 
-  const kenneyBldgKeys = [
-    'buildingSmallA',
-    'buildingSmallB',
-    'buildingSmallC',
-    'buildingSmallD',
-    'buildingGarage'
-  ];
+  const suburbanKeys = ['subA', 'subB', 'subC', 'subE', 'subF', 'subG', 'subH'];
+  const commercialKeys = ['comA', 'comB', 'comC', 'comD', 'comE'];
+  const skyKeys = ['skyA', 'skyB'];
 
-  // Building setback starts STRICTLY AFTER the 2.9-unit sidewalk (TRACK_HALF + 3.25 = 7.95!)
-  const BLDG_SETBACK = TRACK_HALF + sidewalkW + 0.5;
-  let bzCursor = -8;
+  // Building setback starts STRICTLY AFTER the 2.9-unit sidewalk (zero overlap onto road!)
+  const sidewalkY = 0.31;
+  const BLDG_SETBACK = TRACK_HALF + sidewalkW + 0.45;
+  let bzCursor = -6;
+  let bIndex = 0;
   while (bzCursor < totalLen - 12) {
     const stepZ = 14.5;
     [-1, 1].forEach((side) => {
       if (Math.abs(bzCursor - trackLength) < 12) return;
 
-      const targetH = (side > 0 ? 7.8 : 6.6) + rand() * 5.8;
-      const key = kenneyBldgKeys[Math.floor(rand() * kenneyBldgKeys.length)];
-      const glbBldg = getModelClone(key, targetH, b.bldgC);
+      // Alternate clean suburban houses (banlieue) with crisp modern low-rise apartment buildings!
+      const isApartment = (bIndex + (side > 0 ? 1 : 0)) % 3 === 0;
+      const key = isApartment
+        ? commercialKeys[(bIndex + (side > 0 ? 2 : 0)) % commercialKeys.length]
+        : suburbanKeys[(bIndex + (side > 0 ? 3 : 0)) % suburbanKeys.length];
+      const targetH = isApartment ? 8.8 + rand() * 3.6 : 5.6 + rand() * 2.1;
+
+      const glbBldg = getModelClone(key, targetH, null);
       if (glbBldg) {
-        // Guaranteed ZERO overlap onto sidewalk or road!
-        placeStrictlyOutside(glbBldg, side, BLDG_SETBACK + rand() * 0.8, bzCursor, -0.02);
-      } else {
-        const w = 5.2 + rand() * 2.8;
-        const d = 6.2 + rand() * 2.4;
-        const bldg = new THREE.Mesh(
-          new THREE.BoxGeometry(w, targetH, d),
-          bldgMats[Math.floor(rand() * bldgMats.length)]
-        );
-        bldg.position.set(side * (BLDG_SETBACK + w / 2), targetH / 2 - 0.05, bzCursor);
-        bldg.castShadow = true;
-        bldg.receiveShadow = true;
-        cityGroup.add(bldg);
+        placeStrictlyOutside(glbBldg, side, BLDG_SETBACK + rand() * 0.6, bzCursor, -0.02);
       }
 
-      // Far skyline strictly behind the first row of buildings
-      const farKey = kenneyBldgKeys[Math.floor(rand() * 4)];
-      const farH = 12 + rand() * 14;
-      const farGlb = getModelClone(farKey, farH, b.bldgC);
-      if (farGlb) {
-        placeStrictlyOutside(farGlb, side, BLDG_SETBACK + 11.5 + rand() * 5.5, bzCursor, -0.05);
+      // Low white suburban fence segment between curb & front yard
+      if (!isApartment) {
+        const fence = getModelClone('fenceLow', 0.85, null);
+        if (fence) {
+          placeStrictlyOutside(fence, side, BLDG_SETBACK - 0.55, bzCursor, sidewalkY - 0.02);
+        }
+      }
+
+      // Far skyline with clean modern skyscrapers!
+      if (bIndex % 2 === 0) {
+        const farKey = skyKeys[(bIndex + (side > 0 ? 1 : 0)) % skyKeys.length];
+        const farH = 18 + rand() * 14;
+        const farGlb = getModelClone(farKey, farH, null);
+        if (farGlb) {
+          placeStrictlyOutside(farGlb, side, BLDG_SETBACK + 12.5 + rand() * 4.5, bzCursor, -0.05);
+        }
       }
     });
 
     // Floating CC0 Kenney low-poly clouds far above
-    if (Math.floor(bzCursor) % 42 === 0) {
+    if (bIndex % 3 === 0) {
       const cloud = getModelClone('cloud', 3.4 + rand() * 2.2);
       if (cloud) {
-        cloud.position.set((rand() - 0.5) * 32, 23 + rand() * 8, bzCursor);
+        cloud.position.set((rand() - 0.5) * 32, 24 + rand() * 8, bzCursor);
         cityGroup.add(cloud);
       }
     }
 
     bzCursor += stepZ;
+    bIndex += 1;
   }
 
-  // ===== RICH SIDEWALK DIVERSITY: BENCHES, BUS STOPS, PLANTERS, TRASH BINS, TREES, FOUNTAINS & LEAVES! =====
-  const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.65 });
+  // ===== RICH SUBURBAN CURBSIDE & ROAD DETAILS =====
+  const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.6 });
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff5b8 });
   const coneMat = new THREE.MeshStandardMaterial({ color: b.prop, roughness: 0.45 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: b.trunk, roughness: 0.8 });
@@ -1247,9 +1249,8 @@ export function createCreamCity(scene, trackLength, biome = null) {
       ? [0xe0f2fe, 0xbae6fd, 0xffffff]
       : b.id === 'golden' || b.id === 'canyon'
         ? [0xf59e0b, 0xd97706, 0xea580c]
-        : [0xea580c, 0xf59e0b, 0x65a30d, 0xd97706];
-  const leafGeo = new THREE.BoxGeometry(0.24, 0.03, 0.16);
-  const sidewalkY = 0.31;
+        : [0xea580c, 0xf59e0b, 0xd97706, 0xca8a04, 0x65a30d];
+  const leafGeo = new THREE.BoxGeometry(0.24, 0.025, 0.16);
 
   for (let z = 8; z < trackLength - 14; z += 11) {
     [-1, 1].forEach((side) => {
@@ -1257,67 +1258,80 @@ export function createCreamCity(scene, trackLength, biome = null) {
       const sx = side * (TRACK_HALF + 1.45);
 
       if (slot === 0) {
-        // Wooden & iron park bench facing road
+        // Wooden & iron park bench facing road near curb
         const bench = createStreetBench(side);
-        bench.position.set(sx + side * 0.25, sidewalkY, z);
+        bench.position.set(side * (TRACK_HALF + 0.92), sidewalkY, z);
         cityGroup.add(bench);
       } else if (slot === 1) {
-        // Kenney low-poly tree neatly sized & kept on sidewalk
-        const treeKey = rand() > 0.5 ? 'grassTreesTall' : 'grassTrees';
-        const treeGlb = getModelClone(treeKey, 3.0);
+        // Real Kenney Suburban v2.0 tree!
+        const treeKey = rand() > 0.45 ? 'treeLarge' : 'treeSmall';
+        const treeGlb = getModelClone(treeKey, treeKey === 'treeLarge' ? 3.8 : 2.9, null);
         if (treeGlb) {
-          placeStrictlyOutside(treeGlb, side, TRACK_HALF + 0.55, z, sidewalkY);
+          placeStrictlyOutside(treeGlb, side, TRACK_HALF + 0.65, z, sidewalkY);
         }
       } else if (slot === 2) {
-        // Glass bus stop shelter!
+        // Glass bus stop shelter RIGHT ON THE EDGE OF THE ROAD (curbside flush)!
         const busStop = createBusStop(side);
-        busStop.position.set(sx + side * 0.2, sidewalkY, z);
+        busStop.position.set(side * (TRACK_HALF + 0.56), sidewalkY, z);
         cityGroup.add(busStop);
       } else if (slot === 3) {
-        // Flower planter + trash bin duo
-        const planter = createFlowerPlanter(b.prop);
-        planter.position.set(sx + side * 0.1, sidewalkY, z - 1.1);
+        // Real Kenney Suburban planter.glb + park trash bin
+        const planterGlb = getModelClone('planter', 0.95, null);
+        if (planterGlb) {
+          placeStrictlyOutside(planterGlb, side, TRACK_HALF + 0.65, z - 0.9, sidewalkY);
+        }
         const bin = createTrashBin();
-        bin.position.set(sx - side * 0.35, sidewalkY, z + 1.2);
-        cityGroup.add(planter, bin);
+        bin.position.set(side * (TRACK_HALF + 0.72), sidewalkY, z + 1.15);
+        cityGroup.add(bin);
       } else if (slot === 4) {
-        // L-shaped streetlamp with warm glowing bulb
+        // Sleek streetlamp right on the curb edge casting shadow over the road
         const lamp = new THREE.Group();
-        lamp.position.set(side * (TRACK_HALF + 0.5), sidewalkY, z);
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.8, 8), lampMat);
-        post.position.y = 1.9;
+        lamp.position.set(side * (TRACK_HALF + 0.38), sidewalkY, z);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.85, 8), lampMat);
+        post.position.y = 1.92;
         post.castShadow = true;
         const arm = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.11, 0.12), lampMat);
-        arm.position.set(-side * 0.52, 3.72, 0);
+        arm.position.set(-side * 0.52, 3.76, 0);
         arm.castShadow = true;
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), bulbMat);
-        bulb.position.set(-side * 0.95, 3.6, 0);
+        bulb.position.set(-side * 0.95, 3.64, 0);
         lamp.add(post, arm, bulb);
         cityGroup.add(lamp);
       } else {
-        // Charming fountain plaza tucked nicely on outer sidewalk edge!
-        const fountain = getModelClone('pavementFountain', 1.9);
+        // Charming fountain plaza neatly on outer sidewalk
+        const fountain = getModelClone('fountain', 1.85, null);
         if (fountain) {
-          placeStrictlyOutside(fountain, side, TRACK_HALF + 0.65, z, sidewalkY);
+          placeStrictlyOutside(fountain, side, TRACK_HALF + 0.68, z, sidewalkY);
         }
       }
 
-      // Scattered colorful fallen leaves / petals along the sidewalk!
-      const leafCount = 6;
-      for (let li = 0; li < leafCount; li++) {
+      // Scattered colorful fallen leaves directly ON THE ROAD (edges + drifted across asphalt!)
+      for (let li = 0; li < 5; li++) {
+        const lColor = leafPalette[Math.floor(rand() * leafPalette.length)];
+        const leaf = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: lColor }));
+        const onCurbEdge = li < 3;
+        const lx = onCurbEdge
+          ? side * (TRACK_HALF - 0.35 - rand() * 1.45)
+          : side * (rand() * (TRACK_HALF - 0.6));
+        leaf.position.set(lx, 0.026, z + (rand() - 0.5) * 9.5);
+        leaf.rotation.y = rand() * Math.PI * 2;
+        cityGroup.add(leaf);
+      }
+      // Plus a few leaves on the sidewalk near the trees/benches
+      for (let si = 0; si < 3; si++) {
         const lColor = leafPalette[Math.floor(rand() * leafPalette.length)];
         const leaf = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: lColor }));
         leaf.position.set(
-          side * (TRACK_HALF + 0.35 + rand() * (sidewalkW - 0.65)),
+          side * (TRACK_HALF + 0.35 + rand() * (sidewalkW - 0.7)),
           sidewalkY + 0.02,
-          z + (rand() - 0.5) * 9.5
+          z + (rand() - 0.5) * 8.5
         );
         leaf.rotation.y = rand() * Math.PI * 2;
         cityGroup.add(leaf);
       }
     });
 
-    // Small knockable traffic cone near curb (stays out of crowd center lane)
+    // Small knockable traffic cone near curb
     if (z % 22 === 8) {
       const side = z % 44 === 8 ? 1 : -1;
       const px = -side * (TRACK_HALF - 0.55);
@@ -1893,10 +1907,10 @@ export function createDestructibleBuildingsLineup(startZ, buildingConfigs) {
       addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w * 0.68, cfg.h * 0.26, cfg.d * 0.68), wallMat, 0, cfg.h * 0.7, 0);
       addBlock(bGroup, blocks, new THREE.ConeGeometry(cfg.w * 0.35, cfg.h * 0.24, 6), roofMat, 0, cfg.h * 0.94, 0);
     } else {
-      // Use real CC0 Kenney building GLB when available, split into flying debris chunks on smash!
-      const glbKeys = ['buildingGarage', 'buildingSmallA', 'buildingSmallB', 'buildingSmallC', 'buildingSmallD'];
+      // Use real CC0 Voodoo-style Kenney Suburban & Commercial v2 GLBs!
+      const glbKeys = ['subH', 'subA', 'subC', 'subB', 'comA', 'comB', 'comC', 'comD', 'comE'];
       const chosenKey = glbKeys[idx % glbKeys.length];
-      const realBldg = getModelClone(chosenKey, cfg.h, cfg.color);
+      const realBldg = getModelClone(chosenKey, cfg.h, null);
       if (realBldg) {
         bGroup.add(realBldg);
         realBldg.traverse((m) => {
