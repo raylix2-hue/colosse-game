@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getModelClone } from './modelLibrary.js';
 
 export const TRACK_WIDTH = 9.4;
 export const TRACK_HALF = TRACK_WIDTH / 2;
@@ -1045,49 +1046,60 @@ export function createCreamCity(scene, trackLength, biome = null) {
     return (seed - 1) / 2147483646;
   };
 
-  for (let z = -10; z < totalLen - 12; z += 12) {
+  const kenneyBldgKeys = [
+    'buildingSmallA',
+    'buildingSmallB',
+    'buildingSmallC',
+    'buildingSmallD',
+    'buildingGarage'
+  ];
+
+  for (let z = -10; z < totalLen - 12; z += 13) {
     [-1, 1].forEach((side) => {
-      if (Math.abs(z - trackLength) < 11.5) return;
+      if (Math.abs(z - trackLength) < 12) return;
 
-      const w = 5.4 + rand() * 4.2;
-      const d = 6.2 + rand() * 3.8;
-      const h = (side > 0 ? 11 : 8) + rand() * 14;
-      const mat = bldgMats[Math.floor(rand() * bldgMats.length)];
-      const x = side * (TRACK_HALF + (side > 0 ? 2.4 : 3.4) + w / 2 + rand() * 1.8);
-      const bz = z + (rand() - 0.5) * 2.5;
+      const targetH = (side > 0 ? 11 : 8.5) + rand() * 11;
+      const key = kenneyBldgKeys[Math.floor(rand() * kenneyBldgKeys.length)];
+      const x = side * (TRACK_HALF + 5.8 + rand() * 2.2);
+      const bz = z + (rand() - 0.5) * 2.0;
 
-      const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      bldg.position.set(x, h / 2 - 0.1, bz);
-      bldg.castShadow = true;
-      bldg.receiveShadow = true;
-      cityGroup.add(bldg);
-
-      const usePrimary = rand() > 0.3;
-      const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.42, 0.5, d + 0.42),
-        usePrimary ? primaryRoofMat : altRoofMat
-      );
-      roof.position.set(x, h + 0.15, bz);
-      roof.castShadow = true;
-      cityGroup.add(roof);
-
-      if (usePrimary && rand() > 0.45) {
-        const tierW = w * 0.62;
-        const tierD = d * 0.62;
-        const tierH = 2.6;
-        const tier = new THREE.Mesh(new THREE.BoxGeometry(tierW, tierH, tierD), mat);
-        tier.position.set(x, h + tierH / 2 + 0.3, bz);
-        tier.castShadow = true;
-        const tierCap = new THREE.Mesh(new THREE.BoxGeometry(tierW + 0.32, 0.38, tierD + 0.32), primaryRoofMat);
-        tierCap.position.set(x, h + tierH + 0.45, bz);
-        cityGroup.add(tier, tierCap);
+      const glbBldg = getModelClone(key, targetH, b.bldgC);
+      if (glbBldg) {
+        glbBldg.position.set(x, -0.05, bz);
+        glbBldg.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        cityGroup.add(glbBldg);
+      } else {
+        const w = 5.4 + rand() * 3.8;
+        const d = 6.2 + rand() * 3.2;
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(w, targetH, d),
+          bldgMats[Math.floor(rand() * bldgMats.length)]
+        );
+        bldg.position.set(x, targetH / 2 - 0.1, bz);
+        bldg.castShadow = true;
+        bldg.receiveShadow = true;
+        cityGroup.add(bldg);
       }
 
-      const h2 = 13 + rand() * 18;
-      const far = new THREE.Mesh(new THREE.BoxGeometry(7 + rand() * 5, h2, 7 + rand() * 5), bldgMats[2]);
-      far.position.set(side * (TRACK_HALF + 16 + rand() * 11), h2 / 2, z);
-      cityGroup.add(far);
+      // Far skyline with scaled Kenney buildings
+      const farKey = kenneyBldgKeys[Math.floor(rand() * 4)];
+      const farH = 16 + rand() * 16;
+      const farGlb = getModelClone(farKey, farH, b.bldgC);
+      if (farGlb) {
+        farGlb.position.set(side * (TRACK_HALF + 16 + rand() * 9), -0.05, z);
+        farGlb.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        cityGroup.add(farGlb);
+      }
     });
+
+    // Floating CC0 Kenney low-poly sky clouds!
+    if (z % 39 === 3) {
+      const cloud = getModelClone('cloud', 3.4 + rand() * 2.2);
+      if (cloud) {
+        cloud.position.set((rand() - 0.5) * 32, 22 + rand() * 9, z);
+        cityGroup.add(cloud);
+      }
+    }
   }
 
   const lampMat = new THREE.MeshStandardMaterial({ color: b.lamp, roughness: 0.7 });
@@ -1098,20 +1110,29 @@ export function createCreamCity(scene, trackLength, biome = null) {
   for (let z = 12; z < trackLength - 14; z += 13) {
     const side = z % 26 === 12 ? 1 : -1;
     if (z % 39 === 12) {
-      const tree = new THREE.Group();
-      tree.position.set(side * (TRACK_HALF + 1.1), 0, z);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 8), trunkMat);
-      trunk.position.y = 0.55;
-      trunk.castShadow = true;
-      const isPine = b.id === 'glacier' || b.id === 'starlight';
-      const crown = new THREE.Mesh(
-        isPine ? new THREE.ConeGeometry(0.85, 1.9, 8) : new THREE.DodecahedronGeometry(0.76, 0),
-        leafMat
-      );
-      crown.position.y = isPine ? 1.85 : 1.55;
-      crown.castShadow = true;
-      tree.add(trunk, crown);
-      cityGroup.add(tree);
+      const treeKey = z % 78 === 12 ? 'grassTreesTall' : 'grassTrees';
+      const treeGlb = getModelClone(treeKey, 3.6);
+      if (treeGlb) {
+        treeGlb.position.set(side * (TRACK_HALF + 1.55), 0.12, z);
+        cityGroup.add(treeGlb);
+      } else {
+        const tree = new THREE.Group();
+        tree.position.set(side * (TRACK_HALF + 1.1), 0, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 8), trunkMat);
+        trunk.position.y = 0.55;
+        trunk.castShadow = true;
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.76, 0), leafMat);
+        crown.position.y = 1.55;
+        crown.castShadow = true;
+        tree.add(trunk, crown);
+        cityGroup.add(tree);
+      }
+    } else if (z % 52 === 25) {
+      const fountain = getModelClone('pavementFountain', 2.2);
+      if (fountain) {
+        fountain.position.set(side * (TRACK_HALF + 2.1), 0.1, z);
+        cityGroup.add(fountain);
+      }
     } else if (z % 26 === 12) {
       const lamp = new THREE.Group();
       lamp.position.set(side * (TRACK_HALF + 0.55), 0, z);
@@ -1697,21 +1718,31 @@ export function createDestructibleBuildingsLineup(startZ, buildingConfigs) {
       addBlock(bGroup, blocks, new THREE.BoxGeometry(cfg.w * 0.68, cfg.h * 0.26, cfg.d * 0.68), wallMat, 0, cfg.h * 0.7, 0);
       addBlock(bGroup, blocks, new THREE.ConeGeometry(cfg.w * 0.35, cfg.h * 0.24, 6), roofMat, 0, cfg.h * 0.94, 0);
     } else {
-      // Classic destructible apartment / shop / skyscraper made of flying brick-window cubes!
-      const cols = 3;
-      const rows = Math.min(cfg.floors + 1, 7);
-      const bw = cfg.w / cols;
-      const bh = cfg.h / rows;
-      const bd = cfg.d;
-      const cellGeo = new THREE.BoxGeometry(bw - 0.05, bh - 0.05, bd);
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          addBlock(bGroup, blocks, cellGeo, wallMat, (c - 1) * bw, bh * (r + 0.5), 0);
+      // Use real CC0 Kenney building GLB when available, split into flying debris chunks on smash!
+      const glbKeys = ['buildingGarage', 'buildingSmallA', 'buildingSmallB', 'buildingSmallC', 'buildingSmallD'];
+      const chosenKey = glbKeys[idx % glbKeys.length];
+      const realBldg = getModelClone(chosenKey, cfg.h, cfg.color);
+      if (realBldg) {
+        bGroup.add(realBldg);
+        realBldg.traverse((m) => {
+          if (m.isMesh) blocks.push(m);
+        });
+      } else {
+        const cols = 3;
+        const rows = Math.min(cfg.floors + 1, 7);
+        const bw = cfg.w / cols;
+        const bh = cfg.h / rows;
+        const bd = cfg.d;
+        const cellGeo = new THREE.BoxGeometry(bw - 0.05, bh - 0.05, bd);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            addBlock(bGroup, blocks, cellGeo, wallMat, (c - 1) * bw, bh * (r + 0.5), 0);
+          }
         }
-      }
-      const capGeo = new THREE.BoxGeometry(bw + 0.14, 0.45, bd + 0.28);
-      for (let c = 0; c < cols; c++) {
-        addBlock(bGroup, blocks, capGeo, roofMat, (c - 1) * bw, cfg.h + 0.22, 0);
+        const capGeo = new THREE.BoxGeometry(bw + 0.14, 0.45, bd + 0.28);
+        for (let c = 0; c < cols; c++) {
+          addBlock(bGroup, blocks, capGeo, roofMat, (c - 1) * bw, cfg.h + 0.22, 0);
+        }
       }
     }
 

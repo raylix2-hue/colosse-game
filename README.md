@@ -1,11 +1,11 @@
 # COLOSSE — *Ta foule devient un géant vivant*
 
-[![Android](https://img.shields.io/badge/Android-APK%20v4.0-3DDC84)](https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk)
+[![Android](https://img.shields.io/badge/Android-APK%20v5.0-3DDC84)](https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk)
 
 ## 🔗 Liens
 
 - **Dépôt GitHub** : https://github.com/raylix2-hue/colosse-game
-- **Télécharger l'APK Android (v4.0)** : https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk
+- **Télécharger l'APK Android (v5.0 Kotlin + Kenney 3D)** : https://github.com/raylix2-hue/colosse-game/raw/main/COLOSSE.apk
 
 ## 📲 Installer sur Android
 
@@ -13,9 +13,14 @@
 2. Ouvre `COLOSSE.apk`. Android te demande d'autoriser l'installation depuis cette source : accepte.
 3. Appuie sur **Installer**, puis lance **COLOSSE**.
 
-La v4.0 est signée avec la même clé que les v2.0/v3.0 : elle s'installe par-dessus et garde ta progression.
+La v5.0 est signée avec la même clé que les versions précédentes : elle s'installe par-dessus et garde ta progression.
 
-## 🆕 Nouveautés v4.0
+## 🆕 Nouveautés v5.0
+
+- **Vrais assets 3D low-poly CC0 (Kenney.nl)** : 13 modèles `.glb` + leurs textures couleur `colormap.png` intégrés hors-ligne (immeubles `building-small-a..d`, `building-garage`, arbres, fontaines, nuages, personnage, pièce, drapeau, brique).
+- **Shell Android migré en Kotlin 2.1.0 (`MainActivity.kt`)** : meilleure stabilité, accélération matérielle WebView et **vraies vibrations Android 12+/13+** (`VibratorManager`, `VibrationAttributes.USAGE_TOUCH`, `AudioAttributes.USAGE_GAME` et `performHapticFeedback` sur le thread UI).
+
+## Nouveautés v4.0
 
 - **12 biomes visuels uniques + Niveau 12 Chaos Mix** : chaque niveau a son propre thème 3D (ciel, brouillard, lumière, bâtiments, arbres, toits) et sa mécanique exclusive (`Voies divisées`, `Scies mobiles`, `Portails mouvants`, `Marteaux écraseurs`, `Tonneaux explosifs`, `Portails mystère ? & Coffres`, `Rouleaux épineux`, `Tremplins`, `Clé d'or & Coffre-fort`, `Vent glacé`, `Pluie de météores`). Le **Niveau 12 (Château Chaos)** change dynamiquement de biome en pleine course et enchaîne toutes les mécaniques !
 - **24 monuments destructibles après le Boss** : `Kiosque (2,5 m)` → `Maisonnette` → `Villa` → `Haussmann` → `Château d'eau` → `Cathédrale` → `Arc de Triomphe (50 m)` → `Obélisque` → `Pyramide de Verre` → `Gratte-Ciel` → **`Tour Eiffel (330 m)`** → **`Burj Khalifa (828 m)`** → **`Fusée Spatiale (1200 m)`** !

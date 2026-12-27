@@ -1091,9 +1091,12 @@ export class ColosseGame {
 
     for (const blk of b.blocks) {
       const wp = new THREE.Vector3();
+      const ws = new THREE.Vector3();
       blk.getWorldPosition(wp);
-      b.group.remove(blk);
+      blk.getWorldScale(ws);
+      if (blk.parent) blk.parent.remove(blk);
       blk.position.copy(wp);
+      blk.scale.copy(ws);
       this.worldGroup.add(blk);
       this.debris.push({
         mesh: blk,

@@ -18,6 +18,7 @@ import {
 import { LEVELS } from './levels.js';
 import { sound } from './audio.js';
 import { ColosseGame } from './game.js';
+import { preloadModels } from './modelLibrary.js';
 
 const RULER_ICON_SVGS = {
   bus: `<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="6" width="18" height="11" rx="2.5" fill="#162955"/><rect x="5" y="8" width="4" height="4" rx="1" fill="#FFF"/><rect x="10" y="8" width="4" height="4" rx="1" fill="#FFF"/><rect x="15" y="8" width="4" height="4" rx="1" fill="#FFF"/><circle cx="7.5" cy="18.5" r="2" fill="#162955"/><circle cx="16.5" cy="18.5" r="2" fill="#162955"/></svg>`,
@@ -1034,24 +1035,28 @@ function bindUI() {
   });
 }
 
-function boot() {
+async function boot() {
   hydrateStaticAssets();
   initTransitionColumns();
   setupMenuBossEyes();
   bindUI();
   sound.setOptions(state.options);
+
+  loaderFill.style.width = '28%';
+  loaderStatus.textContent = 'Chargement des modèles 3D Kenney...';
+  await preloadModels();
   game.showMenuPreview(state);
 
   const steps = [
-    { pct: 34, msg: 'Éveil des yeux...' },
-    { pct: 72, msg: 'Construction de la ville...' },
+    { pct: 68, msg: 'Éveil des yeux...' },
+    { pct: 88, msg: 'Construction de la ville 3D...' },
     { pct: 100, msg: 'Prêt !' }
   ];
   steps.forEach((s, i) => {
     setTimeout(() => {
       loaderFill.style.width = `${s.pct}%`;
       loaderStatus.textContent = s.msg;
-    }, 220 + i * 260);
+    }, 150 + i * 200);
   });
 
   setTimeout(() => {
@@ -1059,7 +1064,7 @@ function boot() {
       loadingScreen.classList.add('hidden');
       openMenu();
     });
-  }, 1050);
+  }, 850);
 }
 
 boot();
